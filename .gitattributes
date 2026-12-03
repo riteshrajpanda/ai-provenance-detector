@@ -1,0 +1,9 @@
+# Store text as LF in git, check out as CRLF everywhere (matches .editorconfig and biome.json lineEnding)
+* text=auto eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.exe binary
