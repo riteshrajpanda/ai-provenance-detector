@@ -1,0 +1,37 @@
+# Decision Records
+
+One file per decision, numbered in order. Never edit an accepted decision's substance — write a new record and mark
+the old one `Status: Superseded by NNNN`.
+
+## Index
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-three-way-verdict.md) | Metadata stage returns `AI` / `REAL` / `UNKNOWN` — no "maybe AI" | Accepted |
+| [0002](0002-c2pa-created-is-not-ai-evidence.md) | `c2pa.created` alone is not AI evidence; trust capture claims only from C2PA | Accepted |
+| [0003](0003-follow-remote-c2pa-manifests.md) | Follow remote C2PA manifests from allowlisted hosts | Accepted |
+| [0004](0004-real-requires-trusted-signature.md) | `REAL` requires a trusted C2PA signature (c2patool + trust lists) | Accepted |
+| [0005](0005-server-omits-system-metadata.md) | Server omits ExifTool's System group | Accepted |
+| [0006](0006-popup-ui-layout.md) | Popup UI layout and verdict styling | Accepted |
+| [0007](0007-decision-records-replace-spec.md) | Decision records + CLAUDE.md replace spec.md / AGENTS.md | Accepted |
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- **Date:** YYYY-MM-DD
+- **Status:** Accepted | Superseded by NNNN
+
+## Context
+What problem or evidence prompted this.
+
+## Decision
+What we do now.
+
+## Consequences
+What follows — good and bad, limits, follow-ups.
+
+## Alternatives considered
+What we rejected and why.
+```

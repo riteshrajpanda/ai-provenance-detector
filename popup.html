@@ -9,19 +9,26 @@
 <body>
   <div class="container">
     <h1>AI Provenance Detector</h1>
-    <p>Upload an image file to extract and download all metadata.</p>
+    <p>Checks metadata and content credentials for proof an image is AI-generated or a real photo.</p>
 
     <label class="file-label">
-      <span>Select image file</span>
+      <span>Click to choose an image</span>
+      <img id="preview" class="preview" alt="Preview of the selected file" hidden />
+      <span id="fileName" class="file-name">No file chosen</span>
       <input id="fileInput" type="file" accept="image/*" />
     </label>
 
-    <button id="extractButton" type="button" disabled>Analyze Provenance</button>
-    <button id="downloadButton" type="button" disabled>Download metadata</button>
+    <div class="actions">
+      <button id="extractButton" type="button" disabled>Analyze Provenance</button>
+      <button id="downloadButton" type="button" disabled>Download metadata</button>
+    </div>
 
     <div id="status" class="status">No file selected.</div>
     <div id="aiDetails" class="ai-details" style="display:none;"></div>
-    <pre id="metadataOutput" class="metadata-output"></pre>
+    <details id="rawMetadata" class="raw-metadata" hidden>
+      <summary>Raw metadata</summary>
+      <pre id="metadataOutput" class="metadata-output"></pre>
+    </details>
   </div>
 
   <script src="popup.js"></script>

@@ -1,41 +1,92 @@
-# Image Metadata Downloader
+# AI Provenance Detector
 
-A Chromium browser extension for extracting metadata from an uploaded image and a direct local utility for running full ExifTool extraction.
+Checks an image's metadata and C2PA content credentials for **proof** that it is AI-generated or a real camera
+photo. It is the fast "easy kills" first stage of a larger AI-detection project: when the metadata can't prove
+anything, it says so and the image goes to the trained models.
 
-## Local ExifTool Utility
+It has three parts:
+- **Backend** (`server.js`): Express API that runs ExifTool and c2patool on an uploaded image.
+- **Chromium extension** (`popup.html`, `popup.js`, `styles.css`, `manifest.json`): pick an image, see the verdict.
+- **CLI** (`extract-metadata.js`): the same analysis from the terminal, writing a `.exiftool.txt` report.
 
-### Prerequisites
-- Install ExifTool on your machine.
-- Make sure `exiftool` is available in your PATH.
-- On Windows, the binary may be `exiftool.exe`.
+## Verdicts
 
-### Usage
-1. Open a terminal in `c:\Projects\Major Project v2`.
-2. Run:
-   - `node extract-metadata.js "C:\\path\\to\\your-image.jpg"`
-3. The output file will be created as `your-image.exiftool.txt` in the same folder as the source image.
+| Verdict | Meaning | Example |
+|---|---|---|
+| `AI` | Metadata proves AI generation | ChatGPT, Adobe Firefly, Stable Diffusion images with metadata intact |
+| `REAL` | A camera-capture claim signed by a trusted camera/phone maker | Original Pixel 10 photos |
+| `UNKNOWN` | No proof either way — send to the model | Stripped metadata (WhatsApp, screenshots, social media), webcams, edited photos |
 
-### Optional output path
-- `node extract-metadata.js -o "C:\\output\\metadata.txt" "C:\\path\\to\\your-image.jpg"`
-- `node extract-metadata.js -o "C:\\output" "C:\\path\\to\\your-image.jpg"`
+How it decides:
+- **AI evidence:** IPTC/C2PA digital source type `trainedAlgorithmicMedia` or `compositeWithTrainedAlgorithmicMedia`;
+  known AI software (OpenAI/ChatGPT, DALL-E, Midjourney, Firefly, Stable Diffusion tools, Leonardo, Ideogram, Flux,
+  Gemini, Imagen, Bing Image Creator); Stable Diffusion generation parameters in PNG text.
+- **Remote manifests:** if the file only links to its content credentials (Adobe Firefly does this), they are
+  downloaded from an allowlisted host and checked too.
+- **REAL:** C2PA `digitalCapture` / `computationalCapture`, **and** the signature must be `Trusted` by c2patool against
+  the official C2PA and CAI trust lists. Self-signed or forged credentials give `UNKNOWN`.
 
-### Behavior
-- Uses ExifTool flags `-a -u -g1` to preserve all tags, unknown tags, and group names.
-- Writes plain text output with the full ExifTool report.
+Limits: metadata is easy to strip, so most images from the web end up `UNKNOWN`. Nothing here looks at pixels.
 
-## Extension Usage
-1. Open Chrome or another Chromium-based browser.
-2. Go to `chrome://extensions/`.
-3. Enable `Developer mode`.
-4. Click `Load unpacked`.
-5. Select the folder `c:\Projects\Major Project v2`.
+The reasoning behind each rule is in [docs/decisions/](docs/decisions/README.md).
 
-### Extension workflow
-1. Click the extension icon.
-2. Upload an image file.
-3. Click `Extract metadata`.
-4. Click `Download metadata` to save the `.exiftool.txt` file.
+## Setup (Windows)
 
-## Notes
-- The extension currently uses a browser-side parser and is best for quick metadata extraction.
-- For full ExifTool coverage, use the local utility above.
+1. Install Node.js (v18+; tested on v24) and run `npm install`.
+2. **ExifTool:** download the Windows package from https://exiftool.org and put `exiftool.exe` **and** its
+   `exiftool_files/` folder in the project root (or have `exiftool` on your PATH). Tested with 13.59.
+3. **c2patool:** download `c2patool-v0.27.23-x86_64-pc-windows-msvc.zip` from the
+   [contentauth/c2pa-rs releases](https://github.com/contentauth/c2pa-rs/releases) and put `c2patool.exe` in the project
+   root (or on your PATH). Needed only for `REAL` verdicts.
+
+Both binaries are git-ignored.
+
+## Run the backend
+
+```
+node server.js
+```
+
+Listens on port 3000 (`GET /` health check, `POST /extract` with form field `image`). The extension expects port 3000.
+Restart the server after changing any `.js` file — Node only loads code at startup.
+
+The first `REAL` check downloads the trust lists (cached 24 h in the OS temp folder).
+
+## Use the extension
+
+1. Open `chrome://extensions/` (or `edge://extensions/`), enable **Developer mode**.
+2. **Load unpacked** → select this project folder.
+3. Start the backend, click the extension icon, choose an image, click **Analyze Provenance**.
+4. The popup shows the verdict, the reasons ("Why"), and a collapsible raw metadata section.
+   **Download metadata** saves the report as `.exiftool.txt`.
+
+If the backend is not running, the popup says so and keeps the Analyze button disabled.
+
+## Use the CLI
+
+```
+node extract-metadata.js "C:\path\to\image.jpg"
+node extract-metadata.js -o "C:\output" "image1.jpg" "image2.png"
+node extract-metadata.js -o "C:\output\report.txt" "image.jpg"
+```
+
+Writes `<image-name>.exiftool.txt` (next to the image, or in `-o`) and prints the verdict and reasons.
+
+## Configuration
+
+All optional, via environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | Backend port (the extension expects 3000) |
+| `REMOTE_MANIFEST_HOSTS` | `cai-manifests.adobe.com` | Comma-separated hosts allowed for remote C2PA manifests |
+| `REMOTE_MANIFEST_TIMEOUT_MS` | `5000` | Timeout for remote manifest and trust-list downloads |
+| `C2PATOOL_CMD` | `c2patool.exe` (Windows) / `c2patool` | c2patool binary |
+| `C2PA_TRUST_LIST_URLS` | official C2PA list + CAI interim list | Comma-separated PEM trust-anchor URLs |
+
+Without internet, remote manifests and `REAL` verification fall back to `UNKNOWN` (unless trust lists are cached).
+
+## Development
+
+- Lint: `npm run lint` (Biome). Fix: `npm run lint:fix`.
+- Agent/coding rules: [CLAUDE.md](CLAUDE.md). Decisions: [docs/decisions/](docs/decisions/README.md).

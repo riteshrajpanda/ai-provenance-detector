@@ -3,9 +3,13 @@ const extractButton = document.getElementById('extractButton');
 const downloadButton = document.getElementById('downloadButton');
 const status = document.getElementById('status');
 const metadataOutput = document.getElementById('metadataOutput');
+const rawMetadata = document.getElementById('rawMetadata');
+const preview = document.getElementById('preview');
+const fileNameLabel = document.getElementById('fileName');
 
 let extractedText = '';
 let currentFileName = 'metadata';
+let previewUrl = null;
 
 function escapeHtml(str) {
   const div = document.createElement('div');
@@ -39,12 +43,20 @@ fileInput.addEventListener('change', async () => {
   downloadButton.disabled = true;
   extractedText = '';
   metadataOutput.textContent = '';
+  rawMetadata.hidden = true;
+  rawMetadata.open = false;
 
   const aiDetails = document.getElementById('aiDetails');
   if (aiDetails) {
     aiDetails.innerHTML = '';
     aiDetails.style.display = 'none';
   }
+
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = file ? URL.createObjectURL(file) : null;
+  preview.src = previewUrl || '';
+  preview.hidden = !file;
+  fileNameLabel.textContent = file ? file.name : 'No file chosen';
 
   if (!file) {
     status.textContent = 'No file selected.';
@@ -96,40 +108,37 @@ extractButton.addEventListener('click', async () => {
     const data = await response.json();
     extractedText = data.metadata || '';
     metadataOutput.textContent = extractedText || 'No metadata returned.';
+    rawMetadata.hidden = false;
 
     // AI detection display
     const ai = data.ai;
     const aiDetails = document.getElementById('aiDetails');
 
-    if (ai && ai.confidence === 'HIGH') {
-      status.textContent = `⚠️ AI Generated (HIGH confidence)${ai.generator ? ' — ' + ai.generator : ''}`;
+    if (ai && ai.verdict === 'AI') {
+      status.textContent = `⚠️ AI Generated${ai.generator ? ' — ' + ai.generator : ''}`;
       status.className = 'status status-high';
-    } else if (ai && ai.confidence === 'MEDIUM') {
-      status.textContent = `⚡ Maybe AI (MEDIUM confidence)${ai.generator ? ' — ' + ai.generator : ''}`;
-      status.className = 'status status-medium';
-    } else {
-      status.textContent = '✅ No AI proof found';
+    } else if (ai && ai.verdict === 'REAL') {
+      status.textContent = '✅ Verified camera capture';
       status.className = 'status status-low';
+    } else {
+      status.textContent = '❔ No metadata proof — needs model';
+      status.className = 'status status-unknown';
     }
 
     // Show matched reasons
     if (ai && ai.reasons && ai.reasons.length > 0) {
       aiDetails.innerHTML =
-        '<strong>Evidence:</strong><ul>' + ai.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('') + '</ul>';
+        '<strong>Why:</strong><ul>' + ai.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('') + '</ul>';
       aiDetails.style.display = 'block';
     } else {
       aiDetails.innerHTML = '';
       aiDetails.style.display = 'none';
     }
 
-    if (ai && ai.metadataStripped) {
-      aiDetails.innerHTML += '<p class="stripped-note">⚠ Metadata may have been stripped from this image.</p>';
-      aiDetails.style.display = 'block';
-    }
-
     downloadButton.disabled = !extractedText;
   } catch (error) {
     metadataOutput.textContent = '';
+    rawMetadata.hidden = true;
     status.textContent = `Extraction failed: ${error.message}`;
     status.className = 'status';
     console.error(error);

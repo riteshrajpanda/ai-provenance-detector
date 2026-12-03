@@ -3,7 +3,7 @@ const multer = require('multer');
 const cors = require('cors');
 const { spawn } = require('child_process');
 const fs = require('fs');
-const { analyzeAI } = require('./ai-detect');
+const { analyzeWithRemoteManifest } = require('./ai-detect');
 const path = require('path');
 
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
@@ -18,7 +18,8 @@ app.post('/extract', upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   const filePath = req.file.path;
   const exiftoolCmd = process.platform === 'win32' ? 'exiftool.exe' : 'exiftool';
-  const args = ['-a', '-u', '-g1', filePath];
+  // --System:all: omit the temp upload's name/path/timestamps (they describe the server copy, not the image)
+  const args = ['-a', '-u', '-g1', '--System:all', filePath];
 
   const child = spawn(exiftoolCmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '';
@@ -31,13 +32,17 @@ app.post('/extract', upload.single('image'), (req, res) => {
     stderr += chunk.toString();
   });
 
-  child.on('close', (code) => {
+  child.on('close', async (code) => {
+    // The upload is deleted only after analysis: a REAL verdict needs the file for c2patool signature verification.
     try {
-      fs.unlinkSync(filePath);
-    } catch (_e) {}
-    if (code !== 0) return res.status(500).json({ error: stderr || `exiftool exited ${code}` });
-    const ai = analyzeAI(stdout);
-    res.json({ metadata: stdout, ai });
+      if (code !== 0) return res.status(500).json({ error: stderr || `exiftool exited ${code}` });
+      const { metadata, ai } = await analyzeWithRemoteManifest(stdout, exiftoolCmd, filePath);
+      res.json({ metadata, ai });
+    } finally {
+      try {
+        fs.unlinkSync(filePath);
+      } catch (_e) {}
+    }
   });
 
   child.on('error', (err) => {
