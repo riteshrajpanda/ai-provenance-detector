@@ -46,11 +46,14 @@ Both binaries are git-ignored.
 ## Run the backend
 
 ```
-node server.js
+npm run dev     # restarts automatically when server.js or ai-detect.js changes (node --watch)
+npm start       # plain node server.js
 ```
 
 Listens on port 3000 (`GET /` health check, `POST /extract` with form field `image`). The extension expects port 3000.
-Restart the server after changing any `.js` file — Node only loads code at startup.
+With `npm start`, restart after changing backend code — Node only loads code at startup. Extension files
+(`popup.*`, `background.js`, `manifest.json`) don't need a server restart: reopen the side panel, or click **Reload**
+in `edge://extensions` for `background.js` / `manifest.json` changes.
 
 The first check of an image with content credentials downloads the trust lists (cached 24 h in the OS temp folder).
 
