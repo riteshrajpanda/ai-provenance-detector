@@ -200,7 +200,7 @@ function analyzeAI(exifToolText) {
     if (SOFTWARE_TAG_KEYS.includes(keyLower)) {
       for (const sw of AI_SOFTWARE_PATTERNS) {
         if (sw.pattern.test(tag.value)) {
-          addMatch(result, 'HIGH', tag.key, tag.value, `Known AI software agent: ${sw.generator}`);
+          addMatch(result, 'HIGH', tag.key, tag.value, `Known AI software agent: ${sw.generator} (${tag.key})`);
           setGenerator(result, sw.generator);
         }
       }
@@ -266,7 +266,7 @@ function analyzeAI(exifToolText) {
 
 function addMatch(result, confidence, tag, value, rule) {
   result.matches.push({ tag, value, rule, confidence });
-  result.reasons.push(rule);
+  if (!result.reasons.includes(rule)) result.reasons.push(rule);
 
   // Promote confidence level (HIGH > MEDIUM > LOW)
   const rank = { LOW: 0, MEDIUM: 1, HIGH: 2 };

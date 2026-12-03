@@ -18,7 +18,8 @@ app.post('/extract', upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   const filePath = req.file.path;
   const exiftoolCmd = process.platform === 'win32' ? 'exiftool.exe' : 'exiftool';
-  const args = ['-a', '-u', '-g1', filePath];
+  // --System:all: omit the temp upload's name/path/timestamps (they describe the server copy, not the image)
+  const args = ['-a', '-u', '-g1', '--System:all', filePath];
 
   const child = spawn(exiftoolCmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '';
