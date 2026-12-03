@@ -2,7 +2,7 @@
 const { spawn } = require('child_process');
 const { basename, dirname, extname, join } = require('path');
 const { writeFileSync } = require('fs');
-const { analyzeAI } = require('./ai-detect');
+const { analyzeWithRemoteManifest } = require('./ai-detect');
 
 const args = process.argv.slice(2);
 if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
@@ -89,31 +89,27 @@ async function run() {
           : defaultOutput;
 
       console.log(`Extracting metadata from: ${filePath}`);
-      const metadataText = await runExiftool(filePath);
+      // AI detection analysis (includes remote C2PA manifest when the file points to one)
+      const { metadata: metadataText, ai } = await analyzeWithRemoteManifest(
+        await runExiftool(filePath),
+        exiftoolCmd,
+        filePath,
+      );
       writeFileSync(normalizedOutput, metadataText, 'utf8');
       console.log(`Written metadata to: ${normalizedOutput}`);
 
-      // AI detection analysis
-      const ai = analyzeAI(metadataText);
       console.log('');
-      if (ai.confidence === 'HIGH') {
-        console.log(`AI Detection: AI GENERATED (HIGH confidence)`);
+      if (ai.verdict === 'AI') {
+        console.log(`AI Detection: AI GENERATED`);
         if (ai.generator) console.log(`Generator:    ${ai.generator}`);
-        ai.reasons.forEach((r) => {
-          console.log(`  - ${r}`);
-        });
-      } else if (ai.confidence === 'MEDIUM') {
-        console.log(`AI Detection: MAYBE AI (MEDIUM confidence)`);
-        if (ai.generator) console.log(`Generator:    ${ai.generator}`);
-        ai.reasons.forEach((r) => {
-          console.log(`  - ${r}`);
-        });
+      } else if (ai.verdict === 'REAL') {
+        console.log(`AI Detection: VERIFIED CAMERA CAPTURE`);
       } else {
-        console.log(`AI Detection: NO PROOF (LOW confidence)`);
-        if (ai.metadataStripped) {
-          console.log(`  - Metadata may have been stripped`);
-        }
+        console.log(`AI Detection: NO METADATA PROOF (needs model)`);
       }
+      ai.reasons.forEach((r) => {
+        console.log(`  - ${r}`);
+      });
     } catch (error) {
       if (error.code === 'ENOENT') {
         console.error('ExifTool binary not found. Install ExifTool and ensure it is on your PATH.');

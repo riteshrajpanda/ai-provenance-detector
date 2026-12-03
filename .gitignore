@@ -8,6 +8,9 @@ uploads/
 exiftool.exe
 exiftool_files/
 
+# Local c2patool binary (C2PA signature verification)
+c2patool.exe
+
 # Workspace & Agent configurations
 .agents/
 

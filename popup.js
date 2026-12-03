@@ -101,15 +101,15 @@ extractButton.addEventListener('click', async () => {
     const ai = data.ai;
     const aiDetails = document.getElementById('aiDetails');
 
-    if (ai && ai.confidence === 'HIGH') {
-      status.textContent = `⚠️ AI Generated (HIGH confidence)${ai.generator ? ' — ' + ai.generator : ''}`;
+    if (ai && ai.verdict === 'AI') {
+      status.textContent = `⚠️ AI Generated${ai.generator ? ' — ' + ai.generator : ''}`;
       status.className = 'status status-high';
-    } else if (ai && ai.confidence === 'MEDIUM') {
-      status.textContent = `⚡ Maybe AI (MEDIUM confidence)${ai.generator ? ' — ' + ai.generator : ''}`;
-      status.className = 'status status-medium';
-    } else {
-      status.textContent = '✅ No AI proof found';
+    } else if (ai && ai.verdict === 'REAL') {
+      status.textContent = '✅ Verified camera capture';
       status.className = 'status status-low';
+    } else {
+      status.textContent = '❔ No metadata proof — needs model';
+      status.className = 'status status-medium';
     }
 
     // Show matched reasons
