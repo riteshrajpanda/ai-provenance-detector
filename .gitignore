@@ -18,3 +18,4 @@ c2patool.exe
 test-upload.js
 exifr.full.umd.js
 *.exiftool.txt
+!tests/fixtures/*.exiftool.txt

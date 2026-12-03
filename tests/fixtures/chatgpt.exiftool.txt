@@ -1,0 +1,23 @@
+---- File ----
+File Type                       : PNG
+---- PNG ----
+Image Width                     : 1122
+Image Height                    : 1402
+Bit Depth                       : 8
+Color Type                      : RGB
+---- JUMBF ----
+JUMD Label                      : c2pa
+JUMD Label                      : urn:c2pa:72d7705b-fe04-45fd-98a2-da1d001ef5d7
+JUMD Label                      : c2pa.assertions
+JUMD Label                      : c2pa.icon
+JUMD Label                      : c2pa.actions.v2
+JUMD Label                      : c2pa.certificate-status
+JUMD Label                      : c2pa.hash.data
+JUMD Label                      : c2pa.claim.v2
+JUMD Label                      : c2pa.signature
+---- Jpeg2000 ----
+---- CBOR ----
+Actions Action                  : c2pa.created, c2pa.converted, c2pa.watermarked.unbound
+Actions Software Agent Name     : gpt-image
+Actions Digital Source Type     : http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia
+Claim Generator Info Name       : OpenAI Media Service API

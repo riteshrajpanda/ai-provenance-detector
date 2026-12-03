@@ -1,0 +1,52 @@
+{
+  "active_manifest": "adobe:urn:uuid:e3147c98-df52-4b8a-b6da-753822c0cb28",
+  "validation_state": "Trusted",
+  "manifests": {
+    "0000000:urn:uuid:63326d61-0011-0010-8000-00aa00389b71": {
+      "claim_generator": "M11-P/2.0.0b (Serial: 0000000) lc_c2pa/v1.5.0",
+      "signature_info": {
+        "issuer": "Leica Camera AG",
+        "common_name": "LEICA M11-P"
+      },
+      "assertions": []
+    },
+    "adobe:urn:uuid:e3147c98-df52-4b8a-b6da-753822c0cb28": {
+      "claim_generator": "Adobe_Photoshop/25.0.0 (build 20230906.r.37 b14e317; mac) adobe_c2pa/0.7.6 c2pa-rs/0.25.2",
+      "claim_generator_info": [
+        {
+          "name": "Adobe_Photoshop"
+        }
+      ],
+      "signature_info": {
+        "issuer": "Adobe Inc.",
+        "common_name": "cai-prod",
+        "time": "2023-10-03T00:20:10+00:00"
+      },
+      "ingredients": [
+        {
+          "title": "L1002253.JPG",
+          "relationship": "componentOf",
+          "active_manifest": "0000000:urn:uuid:63326d61-0011-0010-8000-00aa00389b71"
+        }
+      ],
+      "assertions": [
+        {
+          "label": "c2pa.actions.v2",
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.opened"
+              },
+              {
+                "action": "c2pa.color_adjustments"
+              },
+              {
+                "action": "c2pa.filtered"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -321,14 +321,13 @@ function findRemoteManifestUrl(exifToolText) {
 }
 
 /**
- * Downloads a remote C2PA manifest from an allowlisted host and parses it with ExifTool (via stdin).
+ * Downloads a remote C2PA manifest from an allowlisted host.
  *
  * @param {string} url  Manifest URL taken from the image's XMP provenance tag
- * @param {string} exiftoolCmd  ExifTool binary name/path
- * @returns {Promise<string>}  ExifTool text output of the manifest
- * @throws {Error} If the host is not allowed, the request fails/times out, the body is too large, or ExifTool fails
+ * @returns {Promise<Buffer>}  Raw manifest bytes (application/c2pa)
+ * @throws {Error} If the host is not allowed, the request fails/times out, or the body is too large
  */
-async function fetchRemoteManifestText(url, exiftoolCmd) {
+async function fetchRemoteManifestBytes(url) {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:' || !REMOTE_MANIFEST_HOSTS.includes(parsed.hostname.toLowerCase())) {
     throw new Error(`host not in REMOTE_MANIFEST_HOSTS: ${parsed.protocol}//${parsed.hostname}`);
@@ -345,7 +344,18 @@ async function fetchRemoteManifestText(url, exiftoolCmd) {
   }
   const body = Buffer.from(await response.arrayBuffer());
   if (body.length > REMOTE_MANIFEST_MAX_BYTES) throw new Error('manifest too large');
+  return body;
+}
 
+/**
+ * Parses raw C2PA manifest bytes with ExifTool (via stdin).
+ *
+ * @param {Buffer} body  Manifest bytes
+ * @param {string} exiftoolCmd  ExifTool binary name/path
+ * @returns {Promise<string>}  ExifTool text output of the manifest
+ * @throws {Error} If ExifTool is missing or fails
+ */
+function parseManifestWithExiftool(body, exiftoolCmd) {
   return new Promise((resolve, reject) => {
     const child = spawn(exiftoolCmd, ['-a', '-u', '-g1', '-'], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
@@ -363,6 +373,18 @@ async function fetchRemoteManifestText(url, exiftoolCmd) {
     });
     child.stdin.end(body);
   });
+}
+
+/**
+ * Downloads a remote C2PA manifest from an allowlisted host and parses it with ExifTool.
+ *
+ * @param {string} url  Manifest URL taken from the image's XMP provenance tag
+ * @param {string} exiftoolCmd  ExifTool binary name/path
+ * @returns {Promise<string>}  ExifTool text output of the manifest
+ * @throws {Error} If the host is not allowed, the request fails/times out, the body is too large, or ExifTool fails
+ */
+async function fetchRemoteManifestText(url, exiftoolCmd) {
+  return parseManifestWithExiftool(await fetchRemoteManifestBytes(url), exiftoolCmd);
 }
 
 // ---------------------------------------------------------------------------
@@ -404,23 +426,44 @@ async function getTrustAnchorsFile() {
 }
 
 /**
- * Verifies the image's embedded C2PA signature against the trust lists using c2patool.
+ * Reads and validates the image's C2PA manifest store with c2patool, checking signers against the trust lists.
+ * If the trust lists are unavailable, the store is still read (validation_state will not be 'Trusted') and
+ * `trustError` is set on the result.
+ *
+ * Only call this for embedded C2PA or with `externalManifestPath`: c2patool would otherwise fetch remote
+ * manifests itself, bypassing REMOTE_MANIFEST_HOSTS.
  *
  * @param {string} filePath  Path to the image file
- * @returns {Promise<string>}  c2patool validation_state ('Trusted', 'Valid', 'Invalid', ...)
- * @throws {Error} If the trust lists are unavailable, or c2patool is missing, fails, or times out
+ * @param {string} [externalManifestPath]  Manifest file to validate against (remote manifest we downloaded)
+ * @returns {Promise<object | null>}  Parsed c2patool JSON (`validation_state`, `active_manifest`, `manifests`, ...)
+ *   plus optional `trustError`, or null if the image has no C2PA claim
+ * @throws {Error} If c2patool is missing, fails, times out, or prints unparseable output
  */
-async function verifyC2paSignature(filePath) {
-  const anchorsFile = await getTrustAnchorsFile();
+async function readC2paStore(filePath, externalManifestPath) {
+  let anchorsFile = null;
+  let trustError = null;
+  try {
+    anchorsFile = await getTrustAnchorsFile();
+  } catch (err) {
+    trustError = err.message;
+    console.warn(`C2PA trust lists unavailable, reading manifest without trust check: ${err.message}`);
+  }
+
+  const args = [path.resolve(filePath)];
+  if (externalManifestPath) args.push('--external-manifest', path.resolve(externalManifestPath));
+  // c2patool rejects absolute Windows paths for --trust_anchors ("URL scheme is not allowed"),
+  // so run it from the cache directory and pass only the file name.
+  if (anchorsFile) args.push('trust', '--trust_anchors', path.basename(anchorsFile));
 
   return new Promise((resolve, reject) => {
-    // c2patool rejects absolute Windows paths for --trust_anchors ("URL scheme is not allowed"),
-    // so run it from the cache directory and pass only the file name.
-    const child = spawn(
-      C2PATOOL_CMD,
-      [path.resolve(filePath), 'trust', '--trust_anchors', path.basename(anchorsFile)],
-      { cwd: path.dirname(anchorsFile), stdio: ['ignore', 'pipe', 'pipe'], timeout: C2PATOOL_TIMEOUT_MS },
-    );
+    const child = spawn(C2PATOOL_CMD, args, {
+      cwd: anchorsFile ? path.dirname(anchorsFile) : undefined,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    // Own timer instead of spawn's `timeout` option, which keeps running if the binary fails to start
+    const timer = setTimeout(() => child.kill(), C2PATOOL_TIMEOUT_MS);
+    child.on('error', () => clearTimeout(timer));
+    child.on('close', () => clearTimeout(timer));
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => {
@@ -431,10 +474,15 @@ async function verifyC2paSignature(filePath) {
     });
     child.on('error', (err) => reject(new Error(`c2patool could not run: ${err.message}`)));
     child.on('close', (code) => {
-      if (code !== 0)
-        return reject(new Error((stderr || stdout).trim().split(/\r?\n/)[0] || `c2patool exited ${code}`));
+      const firstLine = (stderr || stdout).trim().split(/\r?\n/)[0];
+      if (code !== 0) {
+        if (/no claim found/i.test(firstLine)) return resolve(null);
+        return reject(new Error(firstLine || `c2patool exited ${code}`));
+      }
       try {
-        resolve(JSON.parse(stdout).validation_state || 'Unknown');
+        const store = JSON.parse(stdout);
+        if (trustError) store.trustError = trustError;
+        resolve(store);
       } catch (err) {
         reject(new Error(`could not parse c2patool output: ${err.message}`));
       }
@@ -442,24 +490,207 @@ async function verifyC2paSignature(filePath) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Human-readable provenance (result card + content credentials history)
+// ---------------------------------------------------------------------------
+
+const ACTION_LABELS = {
+  'c2pa.created': 'Created',
+  'c2pa.opened': 'Opened',
+  'c2pa.placed': 'Placed into another image',
+  'c2pa.edited': 'Edited',
+  'c2pa.converted': 'Converted',
+  'c2pa.transcoded': 'Re-encoded',
+  'c2pa.color_adjustments': 'Colour adjusted',
+  'c2pa.filtered': 'Filtered',
+  'c2pa.cropped': 'Cropped',
+  'c2pa.resized': 'Resized',
+  'c2pa.orientation': 'Rotated',
+  'c2pa.drawing': 'Drawn on',
+  'c2pa.published': 'Published',
+  'c2pa.repackaged': 'Repackaged',
+  'c2pa.watermarked': 'Watermarked',
+  'c2pa.watermarked.bound': 'Watermarked',
+  'c2pa.watermarked.unbound': 'Watermarked',
+};
+
+// IPTC digital source type (last URL segment) → [label, kind]
+const SOURCE_TYPES = {
+  trainedAlgorithmicMedia: ['AI-generated', 'ai'],
+  compositeWithTrainedAlgorithmicMedia: ['AI-edited', 'ai'],
+  digitalCapture: ['Camera capture', 'capture'],
+  computationalCapture: ['Camera capture (computational)', 'capture'],
+  algorithmicallyEnhanced: ['Enhanced', null],
+  digitalCreation: ['Made by hand in software', null],
+  algorithmicMedia: ['Generated by an algorithm (non-AI)', null],
+  composite: ['Composite', null],
+  compositeCapture: ['Composite of captures', 'capture'],
+  screenCapture: ['Screenshot', null],
+  virtualRecording: ['Virtual recording', null],
+};
+
+function labelAction(action) {
+  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
+  const name = String(action || 'unknown')
+    .replace(/^c2pa\./, '')
+    .replace(/[._]/g, ' ');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function describeManifest(manifest) {
+  const sig = manifest.signature_info || {};
+  const generatorInfo = Array.isArray(manifest.claim_generator_info) ? manifest.claim_generator_info[0] : null;
+  const generator = generatorInfo?.name || (manifest.claim_generator || '').split(' ')[0] || null;
+  const actions = [];
+  let kind = null;
+
+  for (const assertion of manifest.assertions || []) {
+    if (!String(assertion.label).startsWith('c2pa.actions')) continue;
+    for (const a of assertion.data?.actions || []) {
+      const sourceKey = a.digitalSourceType ? String(a.digitalSourceType).split('/').pop() : null;
+      const source = sourceKey ? SOURCE_TYPES[sourceKey] || [sourceKey, null] : null;
+      if (source && source[1] === 'ai') kind = 'ai';
+      else if (source && source[1] === 'capture' && kind !== 'ai') kind = 'capture';
+      const agent = a.softwareAgent;
+      actions.push({
+        label: labelAction(a.action),
+        source: source ? source[0] : null,
+        softwareAgent: (agent && typeof agent === 'object' ? agent.name : agent) || null,
+      });
+    }
+  }
+
+  return {
+    signer: sig.issuer || null,
+    app: sig.common_name || null,
+    generator,
+    time: sig.time || null,
+    kind,
+    actions,
+  };
+}
+
+/**
+ * Builds the content credentials history from a c2patool manifest store, oldest step first, by following the active
+ * manifest's parent ingredients.
+ *
+ * @param {object | null} store  Parsed c2patool JSON
+ * @returns {{ signer: string|null, app: string|null, generator: string|null, time: string|null,
+ *   kind: 'ai'|'capture'|null, actions: { label: string, source: string|null, softwareAgent: string|null }[] }[]}
+ */
+function buildHistory(store) {
+  if (!store?.manifests) return [];
+  const steps = [];
+  const seen = new Set();
+  let id = store.active_manifest;
+
+  while (id && store.manifests[id] && !seen.has(id)) {
+    seen.add(id);
+    const manifest = store.manifests[id];
+    steps.push(describeManifest(manifest));
+    const ingredients = (manifest.ingredients || []).filter((i) => i.active_manifest);
+    // Prefer the parent; older Adobe manifests link the original as componentOf
+    const parent = ingredients.find((i) => i.relationship === 'parentOf') || ingredients[0];
+    id = parent ? parent.active_manifest : null;
+  }
+
+  return steps.reverse();
+}
+
+function findTag(tags, key) {
+  const tag = tags.find((t) => t.key.toLowerCase() === key);
+  return tag ? tag.value : null;
+}
+
+/**
+ * Builds the plain-language result card for the popup/CLI.
+ *
+ * @param {ReturnType<typeof analyzeAI>} ai  Analysis result (after the REAL trust check)
+ * @param {{ group: string, key: string, value: string }[]} tags  Parsed ExifTool tags
+ * @param {object | null} store  Parsed c2patool JSON, or null if none
+ * @param {ReturnType<typeof buildHistory>} history  Content credentials history
+ * @param {string | null} [c2paError]  Why the C2PA data could not be read, if it couldn't
+ * @returns {{ summary: string, facts: { tool?: string, signedBy?: string, date?: string, camera?: string } }}
+ */
+function describeResult(ai, tags, store, history, c2paError) {
+  const trusted = Boolean(store && store.validation_state === 'Trusted');
+  const latest = history.length ? history[history.length - 1] : null;
+  const first = history.length ? history[0] : null;
+
+  const aiAction = history.flatMap((s) => (s.kind === 'ai' ? s.actions : [])).find((a) => a.softwareAgent);
+  const agent = aiAction ? aiAction.softwareAgent : null;
+  // Prefer the credential's own name ("Adobe Firefly Image 5"), but an identifier like "gpt-image" reads better
+  // next to the generator we recognised ("ChatGPT / OpenAI (gpt-image)").
+  let tool = agent || ai.generator || null;
+  if (agent && ai.generator && !/\s/.test(agent)) tool = `${ai.generator} (${agent})`;
+
+  const make = findTag(tags, 'make');
+  const model = findTag(tags, 'camera model name') || findTag(tags, 'model');
+  let camera = null;
+  if (model) camera = make && !model.toLowerCase().startsWith(make.toLowerCase()) ? `${make} ${model}` : model;
+  else if (make) camera = make;
+
+  const signedBy = latest?.signer ? latest.signer : null;
+  const date = first?.time || latest?.time || null;
+
+  const facts = {};
+  if (tool && ai.verdict === 'AI') facts.tool = tool;
+  if (signedBy) facts.signedBy = trusted ? `${signedBy} (verified)` : `${signedBy} (not on a trust list)`;
+  if (date) facts.date = date;
+  if (camera) facts.camera = camera;
+
+  let summary;
+  if (ai.verdict === 'AI') {
+    summary = tool ? `Made with ${tool}` : 'AI-generated';
+    summary += trusted && signedBy ? ` — signed by ${signedBy}` : ' — according to its metadata';
+    if (!summary.endsWith('.')) summary += '.';
+  } else if (ai.verdict === 'REAL') {
+    const device = camera || history.find((s) => s.kind === 'capture')?.app || 'a camera';
+    summary = `Taken on ${device} — camera signature verified${signedBy ? ` (${signedBy})` : ''}.`;
+  } else if (ai.metadataStripped && !store) {
+    summary = 'No metadata to check — it may have been re-saved or shared through an app that strips it.';
+  } else if (c2paError) {
+    summary = 'Has content credentials, but they could not be verified right now.';
+  } else if (store && !trusted) {
+    summary = "Has content credentials, but the signer isn't on a trust list.";
+  } else if (store) {
+    summary = "Has trusted content credentials, but they don't say whether it's AI-generated or a camera photo.";
+  } else {
+    summary = 'No proof either way in its metadata.';
+  }
+
+  return { summary, facts };
+}
+
 /**
  * Analyzes ExifTool output, first appending the remote C2PA manifest if the file points to one.
  * Network/remote failures are logged and reported as a reason; analysis continues on local metadata.
- * A REAL verdict is kept only if the C2PA signature is trusted (c2patool + trust lists); otherwise it becomes UNKNOWN.
+ * C2PA data (embedded, or a remote manifest we downloaded) is read once with c2patool: a REAL verdict is kept only if
+ * the signature is trusted (otherwise it becomes UNKNOWN), and the same data builds the plain-language provenance.
  *
  * @param {string} exifToolText  Raw ExifTool stdout text of the image
  * @param {string} exiftoolCmd  ExifTool binary name/path
- * @param {string} [filePath]  Path to the image file, required to verify a REAL verdict's signature
- * @returns {Promise<{ metadata: string, ai: ReturnType<typeof analyzeAI> }>}  Combined metadata text and analysis
+ * @param {string} [filePath]  Path to the image file, required for c2patool (signature check, history)
+ * @returns {Promise<{
+ *   metadata: string,
+ *   ai: ReturnType<typeof analyzeAI>,
+ *   provenance: ReturnType<typeof describeResult> & { history: ReturnType<typeof buildHistory>,
+ *     validationState: string | null }
+ * }>}  Combined metadata text, analysis, and human-readable provenance
  */
 async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
   let metadata = exifToolText;
   let remoteError = null;
+  let remoteBytes = null;
   const remoteUrl = findRemoteManifestUrl(exifToolText);
+  const hasEmbedded = parseExifToolOutput(exifToolText).some(
+    (t) => t.group.toLowerCase() === 'jumbf' || t.group.toLowerCase() === 'cbor',
+  );
 
   if (remoteUrl) {
     try {
-      const remoteText = await fetchRemoteManifestText(remoteUrl, exiftoolCmd);
+      remoteBytes = await fetchRemoteManifestBytes(remoteUrl);
+      const remoteText = await parseManifestWithExiftool(remoteBytes, exiftoolCmd);
       metadata += `---- Remote C2PA Manifest ----\nSource URL                      : ${remoteUrl}\n${remoteText}`;
     } catch (err) {
       remoteError = err.message;
@@ -470,19 +701,42 @@ async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
   const ai = analyzeAI(metadata);
   if (remoteError) ai.reasons.push(`Remote C2PA manifest could not be checked (${remoteError})`);
 
+  // Run c2patool only on embedded C2PA or a manifest we downloaded ourselves from an allowlisted host —
+  // left alone, c2patool would fetch any remote manifest URL itself.
+  let store = null;
+  let c2paError = remoteUrl && !remoteBytes ? remoteError : null;
+  if (filePath && (hasEmbedded || remoteBytes)) {
+    let tempManifest = null;
+    try {
+      if (!hasEmbedded) {
+        tempManifest = path.join(os.tmpdir(), `c2pa-remote-${process.pid}-${Date.now()}.c2pa`);
+        fs.writeFileSync(tempManifest, remoteBytes);
+      }
+      store = await readC2paStore(filePath, tempManifest);
+    } catch (err) {
+      c2paError = err.message;
+      console.warn(`C2PA manifest could not be read: ${err.message}`);
+    } finally {
+      if (tempManifest) {
+        try {
+          fs.unlinkSync(tempManifest);
+        } catch (err) {
+          console.warn(`Could not delete temp manifest ${tempManifest}: ${err.message}`);
+        }
+      }
+    }
+  }
+
   if (ai.verdict === 'REAL') {
     let downgradeReason = null;
-    try {
-      if (!filePath) throw new Error('no image file path given');
-      const state = await verifyC2paSignature(filePath);
-      if (state === 'Trusted') {
-        ai.reasons.push('C2PA signature verified against official trust lists (signer trusted)');
-      } else {
-        downgradeReason = `C2PA signer is not on a trust list (validation state: ${state}) — capture claim not trusted`;
-      }
-    } catch (err) {
-      console.warn(`C2PA signature verification failed: ${err.message}`);
-      downgradeReason = `C2PA signature could not be verified (${err.message})`;
+    if (!filePath) downgradeReason = 'C2PA signature could not be verified (no image file path given)';
+    else if (c2paError) downgradeReason = `C2PA signature could not be verified (${c2paError})`;
+    else if (!store) downgradeReason = 'C2PA signature could not be verified (c2patool found no claim)';
+    else if (store.trustError) downgradeReason = `C2PA signature could not be verified (${store.trustError})`;
+    else if (store.validation_state !== 'Trusted') {
+      downgradeReason = `C2PA signer is not on a trust list (validation state: ${store.validation_state}) — capture claim not trusted`;
+    } else {
+      ai.reasons.push('C2PA signature verified against official trust lists (signer trusted)');
     }
     if (downgradeReason) {
       ai.verdict = 'UNKNOWN';
@@ -490,7 +744,16 @@ async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
     }
   }
 
-  return { metadata, ai };
+  const history = buildHistory(store);
+  const card = describeResult(
+    ai,
+    parseExifToolOutput(metadata),
+    store,
+    history,
+    c2paError || store?.trustError || null,
+  );
+  const provenance = { ...card, history, validationState: store ? store.validation_state || null : null };
+  return { metadata, ai, provenance };
 }
 
 // ---------------------------------------------------------------------------
@@ -501,7 +764,10 @@ module.exports = {
   analyzeAI,
   parseExifToolOutput,
   findRemoteManifestUrl,
+  fetchRemoteManifestBytes,
   fetchRemoteManifestText,
-  verifyC2paSignature,
+  readC2paStore,
+  buildHistory,
+  describeResult,
   analyzeWithRemoteManifest,
 };

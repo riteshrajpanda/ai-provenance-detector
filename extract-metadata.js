@@ -90,11 +90,11 @@ async function run() {
 
       console.log(`Extracting metadata from: ${filePath}`);
       // AI detection analysis (includes remote C2PA manifest when the file points to one)
-      const { metadata: metadataText, ai } = await analyzeWithRemoteManifest(
-        await runExiftool(filePath),
-        exiftoolCmd,
-        filePath,
-      );
+      const {
+        metadata: metadataText,
+        ai,
+        provenance,
+      } = await analyzeWithRemoteManifest(await runExiftool(filePath), exiftoolCmd, filePath);
       writeFileSync(normalizedOutput, metadataText, 'utf8');
       console.log(`Written metadata to: ${normalizedOutput}`);
 
@@ -107,9 +107,20 @@ async function run() {
       } else {
         console.log(`AI Detection: NO METADATA PROOF (needs model)`);
       }
+      console.log(provenance.summary);
       ai.reasons.forEach((r) => {
         console.log(`  - ${r}`);
       });
+      if (provenance.history.length) {
+        console.log('Content credentials history:');
+        provenance.history.forEach((step, i) => {
+          const actions = step.actions.map((a) => (a.source ? `${a.label} (${a.source})` : a.label)).join(', ');
+          console.log(
+            `  ${i + 1}. ${step.time || 'no date'} · ${step.app || step.generator || 'unknown'}` +
+              ` · ${step.signer || 'unsigned'}${actions ? ` · ${actions}` : ''}`,
+          );
+        });
+      }
     } catch (error) {
       if (error.code === 'ENOENT') {
         console.error('ExifTool binary not found. Install ExifTool and ensure it is on your PATH.');

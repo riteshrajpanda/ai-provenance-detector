@@ -1,0 +1,11 @@
+---- File ----
+File Type                       : PNG
+---- PNG ----
+Image Width                     : 1152
+Image Height                    : 896
+Bit Depth                       : 8
+Color Type                      : RGB
+---- XMP-x ----
+---- XMP-xmpMM ----
+---- XMP-dcterms ----
+Provenance                      : https://cai-manifests.adobe.com/manifests/urn-c2pa-97558e48-f32c-4ba2-9807-fca59dcdb308-adobe
