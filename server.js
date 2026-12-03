@@ -3,7 +3,7 @@ const multer = require('multer');
 const cors = require('cors');
 const { spawn } = require('child_process');
 const fs = require('fs');
-const { analyzeWithRemoteManifest } = require('./ai-detect');
+const { analyzeWithRemoteManifest, EXIFTOOL_CMD } = require('./ai-detect');
 const path = require('path');
 const crypto = require('node:crypto');
 
@@ -27,7 +27,7 @@ const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } }); // 5
 app.post('/extract', upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   const filePath = req.file.path;
-  const exiftoolCmd = process.platform === 'win32' ? 'exiftool.exe' : 'exiftool';
+  const exiftoolCmd = EXIFTOOL_CMD;
   // --System:all: omit the temp upload's name/path/timestamps (they describe the server copy, not the image)
   const args = ['-a', '-u', '-g1', '--System:all', filePath];
 

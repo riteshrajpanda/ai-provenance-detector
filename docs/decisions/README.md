@@ -18,6 +18,7 @@ the old one `Status: Superseded by NNNN`.
 | [0009](0009-result-card-from-c2patool.md) | Plain-language result card and history from c2patool | Accepted |
 | [0010](0010-tests-and-icons.md) | Test setup (node:test, fixtures, stubs) and generated icons | Accepted |
 | [0011](0011-read-blob-images-in-page.md) | Read right-clicked `blob:` images (e.g. ChatGPT) inside the page | Accepted |
+| [0012](0012-repo-structure.md) | Repo structure: `extension/`, `tools/` (+ tool resolution), `samples/` | Accepted |
 
 ## Template
 

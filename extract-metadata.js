@@ -2,7 +2,7 @@
 const { spawn } = require('child_process');
 const { basename, dirname, extname, join } = require('path');
 const { writeFileSync } = require('fs');
-const { analyzeWithRemoteManifest } = require('./ai-detect');
+const { analyzeWithRemoteManifest, EXIFTOOL_CMD } = require('./ai-detect');
 
 const args = process.argv.slice(2);
 if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
@@ -41,7 +41,7 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-const exiftoolCmd = process.platform === 'win32' ? 'exiftool.exe' : 'exiftool';
+const exiftoolCmd = EXIFTOOL_CMD;
 
 function runExiftool(filePath) {
   return new Promise((resolve, reject) => {
@@ -123,7 +123,7 @@ async function run() {
       }
     } catch (error) {
       if (error.code === 'ENOENT') {
-        console.error('ExifTool binary not found. Install ExifTool and ensure it is on your PATH.');
+        console.error('ExifTool binary not found. Put it in tools/, on your PATH, or set EXIFTOOL_CMD.');
       } else {
         console.error(`Error processing ${filePath}: ${error.message}`);
       }

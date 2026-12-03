@@ -1,21 +1,15 @@
 # Node.js dependencies
 node_modules/
 
-# Local uploaded files
+# Server temp uploads (deleted after each analysis)
 uploads/
 
-# Local ExifTool binaries (system installation preferred)
-exiftool.exe
-exiftool_files/
+# Local test images (not committed)
+samples/
 
-# Local c2patool binary (C2PA signature verification)
-c2patool.exe
+# External tools: exiftool.exe + exiftool_files/, c2patool.exe (see README → Setup)
+tools/
 
-# Workspace & Agent configurations
-.agents/
-
-# Redundant / temporary test files
-test-upload.js
-exifr.full.umd.js
+# ExifTool reports written by the CLI (test fixtures are committed)
 *.exiftool.txt
 !tests/fixtures/*.exiftool.txt

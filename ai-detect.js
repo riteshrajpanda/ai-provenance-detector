@@ -12,8 +12,25 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-// C2PA signature trust check for REAL verdicts (see spec.md)
-const C2PATOOL_CMD = process.env.C2PATOOL_CMD || (process.platform === 'win32' ? 'c2patool.exe' : 'c2patool');
+/**
+ * Resolves an external tool: the env var if set, else the copy in the project's tools/ folder, else the bare name
+ * (looked up on PATH).
+ *
+ * @param {string} envVar  Environment variable that overrides the path
+ * @param {string} name  Tool name without extension ('exiftool', 'c2patool')
+ * @returns {string}  Command to spawn
+ */
+function resolveTool(envVar, name) {
+  if (process.env[envVar]) return process.env[envVar];
+  const fileName = process.platform === 'win32' ? `${name}.exe` : name;
+  const bundled = path.join(__dirname, 'tools', fileName);
+  return fs.existsSync(bundled) ? bundled : fileName;
+}
+
+const EXIFTOOL_CMD = resolveTool('EXIFTOOL_CMD', 'exiftool');
+
+// C2PA signature trust check for REAL verdicts (see docs/decisions/0004)
+const C2PATOOL_CMD = resolveTool('C2PATOOL_CMD', 'c2patool');
 const C2PA_TRUST_LIST_URLS = (
   process.env.C2PA_TRUST_LIST_URLS ||
   'https://raw.githubusercontent.com/c2pa-org/conformance-public/main/trust-list/C2PA-TRUST-LIST.pem,' +
@@ -26,7 +43,7 @@ const TRUST_CACHE_FILE = path.join(os.tmpdir(), 'c2pa-trust-anchors.pem');
 const TRUST_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const C2PATOOL_TIMEOUT_MS = 30000;
 
-// Remote C2PA manifest fetching (see spec.md). Hosts are allowlisted because the URL comes from untrusted file metadata.
+// Remote C2PA manifest fetching (see docs/decisions/0003). Hosts are allowlisted because the URL comes from untrusted file metadata.
 const REMOTE_MANIFEST_HOSTS = (process.env.REMOTE_MANIFEST_HOSTS || 'cai-manifests.adobe.com')
   .split(',')
   .map((h) => h.trim().toLowerCase())
@@ -761,6 +778,7 @@ async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
 // ---------------------------------------------------------------------------
 
 module.exports = {
+  EXIFTOOL_CMD,
   analyzeAI,
   parseExifToolOutput,
   findRemoteManifestUrl,

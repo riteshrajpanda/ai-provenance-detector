@@ -1,7 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.8/schema.json",
   "files": {
-    "includes": ["**/*.js", "**/*.json", "**/*.css", "**/*.html", "!**/exifr.full.umd.js"],
+    "includes": ["**/*.js", "**/*.json", "**/*.css", "**/*.html", "!tools/**", "!samples/**", "!uploads/**"],
     "ignoreUnknown": true
   },
   "linter": {

@@ -7,9 +7,10 @@ credentials (c2patool) for proof an image is AI-generated or a real camera captu
 first stage of a larger AI-detection project (trained image/audio models): it returns `AI` / `REAL` only on proof,
 otherwise `UNKNOWN` so the model decides.
 
-**Layout:** `server.js` (API), `ai-detect.js` (detection engine + provenance summary/history), `extract-metadata.js`
-(CLI), extension = `manifest.json` + `background.js` (side panel, context menu) + `popup.*` (side panel page) +
-`styles.css` + `icons/`, `tests/` (+ `tests/fixtures/`), `docs/decisions/` (decision records).
+**Layout:** `server.js` (API), `ai-detect.js` (detection engine + provenance summary/history, tool resolution),
+`extract-metadata.js` (CLI), `extension/` (`manifest.json`, `background.js` side panel/context menu, `popup.*` side
+panel page, `styles.css`, `icons/`), `tests/` (+ `fixtures/`), `docs/decisions/` (decision records). Git-ignored:
+`tools/` (exiftool, c2patool), `samples/` (test images), `uploads/` (server temp).
 
 ---
 
