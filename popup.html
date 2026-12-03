@@ -11,22 +11,41 @@
     <h1>AI Provenance Detector</h1>
     <p>Checks metadata and content credentials for proof an image is AI-generated or a real photo.</p>
 
-    <label class="file-label">
-      <span>Click to choose an image</span>
+    <label id="dropZone" class="file-label">
+      <span>Click, drop an image, or right-click one on a page</span>
       <img id="preview" class="preview" alt="Preview of the selected file" hidden />
       <span id="fileName" class="file-name">No file chosen</span>
       <input id="fileInput" type="file" accept="image/*" />
     </label>
 
     <div class="actions">
-      <button id="extractButton" type="button" disabled>Analyze Provenance</button>
+      <button id="extractButton" type="button" disabled>Analyze again</button>
       <button id="downloadButton" type="button" disabled>Download metadata</button>
     </div>
 
-    <div id="status" class="status">No file selected.</div>
-    <div id="aiDetails" class="ai-details" style="display:none;"></div>
-    <details id="rawMetadata" class="raw-metadata" hidden>
+    <div id="status" class="status" role="status" aria-live="polite">No file selected.</div>
+
+    <section id="resultCard" class="result-card" hidden>
+      <p id="resultSummary" class="result-summary"></p>
+      <dl id="resultFacts" class="result-facts"></dl>
+    </section>
+
+    <section id="historySection" class="history" hidden>
+      <h2>Content credentials history</h2>
+      <ol id="historyList" class="history-list"></ol>
+    </section>
+
+    <details id="detailsSection" class="collapsible" hidden>
+      <summary>Details</summary>
+      <div id="aiDetails" class="ai-details"></div>
+    </details>
+
+    <details id="rawMetadata" class="collapsible raw-metadata" hidden>
       <summary>Raw metadata</summary>
+      <div class="raw-toolbar">
+        <input id="metadataSearch" type="search" placeholder="Search tags…" aria-label="Search metadata" />
+        <button id="copyButton" type="button" class="small-button">Copy</button>
+      </div>
       <pre id="metadataOutput" class="metadata-output"></pre>
     </details>
   </div>

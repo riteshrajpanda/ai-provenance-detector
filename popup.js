@@ -1,21 +1,32 @@
+// Side panel UI: pick / drop / right-click an image → analyze on the local backend → show verdict, result card,
+// content credentials history, details and searchable raw metadata.
+
+const SERVER_URL = 'http://localhost:3000';
+
 const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('dropZone');
 const extractButton = document.getElementById('extractButton');
 const downloadButton = document.getElementById('downloadButton');
 const status = document.getElementById('status');
 const metadataOutput = document.getElementById('metadataOutput');
 const rawMetadata = document.getElementById('rawMetadata');
+const metadataSearch = document.getElementById('metadataSearch');
+const copyButton = document.getElementById('copyButton');
 const preview = document.getElementById('preview');
 const fileNameLabel = document.getElementById('fileName');
+const resultCard = document.getElementById('resultCard');
+const resultSummary = document.getElementById('resultSummary');
+const resultFacts = document.getElementById('resultFacts');
+const historySection = document.getElementById('historySection');
+const historyList = document.getElementById('historyList');
+const detailsSection = document.getElementById('detailsSection');
+const aiDetails = document.getElementById('aiDetails');
 
+let currentFile = null;
 let extractedText = '';
 let currentFileName = 'metadata';
 let previewUrl = null;
-
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
+let busy = false;
 
 /**
  * Probes the backend server status with a timeout.
@@ -25,7 +36,7 @@ async function checkServerOnline() {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 1500);
   try {
-    const response = await fetch('http://localhost:3000/', {
+    const response = await fetch(`${SERVER_URL}/`, {
       method: 'GET',
       signal: controller.signal,
     });
@@ -37,119 +48,286 @@ async function checkServerOnline() {
   }
 }
 
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files[0];
-  extractButton.disabled = true;
-  downloadButton.disabled = true;
+function setStatus(text, kind) {
+  status.textContent = text;
+  status.className = kind ? `status status-${kind}` : 'status';
+}
+
+function setBusy(isBusy) {
+  busy = isBusy;
+  extractButton.disabled = isBusy || !currentFile;
+  fileInput.disabled = isBusy;
+  dropZone.classList.toggle('is-busy', isBusy);
+}
+
+function resetResults() {
   extractedText = '';
   metadataOutput.textContent = '';
+  metadataSearch.value = '';
   rawMetadata.hidden = true;
   rawMetadata.open = false;
+  resultCard.hidden = true;
+  resultSummary.textContent = '';
+  resultFacts.replaceChildren();
+  historySection.hidden = true;
+  historyList.replaceChildren();
+  detailsSection.hidden = true;
+  detailsSection.open = false;
+  aiDetails.replaceChildren();
+  downloadButton.disabled = true;
+}
 
-  const aiDetails = document.getElementById('aiDetails');
-  if (aiDetails) {
-    aiDetails.innerHTML = '';
-    aiDetails.style.display = 'none';
-  }
+/**
+ * Makes `file` the current image, shows its preview and analyzes it right away.
+ * @param {File | null} file  Image to analyze, or null to clear
+ * @returns {Promise<void>}
+ */
+async function selectFile(file) {
+  resetResults();
+  currentFile = file;
 
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = file ? URL.createObjectURL(file) : null;
   preview.src = previewUrl || '';
   preview.hidden = !file;
   fileNameLabel.textContent = file ? file.name : 'No file chosen';
+  extractButton.disabled = !file;
 
   if (!file) {
-    status.textContent = 'No file selected.';
-    status.className = 'status';
+    setStatus('No file selected.');
     return;
   }
-
   currentFileName = file.name.replace(/\.[^/.]+$/, '') || 'metadata';
-  status.textContent = 'Checking backend server status...';
-  status.className = 'status';
+  await analyze();
+}
 
-  const isOnline = await checkServerOnline();
-  if (isOnline) {
-    status.textContent = `Ready to analyze provenance of ${file.name}`;
-    status.className = 'status';
-    extractButton.disabled = false;
-  } else {
-    status.textContent = `Ready to analyze provenance of ${file.name} (⚠️ Backend server is offline. Please start it using 'node server.js' first.)`;
-    status.className = 'status status-high';
-    extractButton.disabled = true;
-  }
-});
-
-extractButton.addEventListener('click', async () => {
-  const file = fileInput.files[0];
-  if (!file) {
-    status.textContent = 'Please select an image file first.';
-    return;
-  }
-
-  extractButton.disabled = true;
-  status.textContent = 'Uploading and extracting metadata...';
-  metadataOutput.textContent = '';
+/**
+ * Sends the current image to the backend and renders the result.
+ * @returns {Promise<void>}
+ */
+async function analyze() {
+  if (!currentFile || busy) return;
+  resetResults();
+  setBusy(true);
+  setStatus('Checking backend server…', 'loading');
 
   try {
+    if (!(await checkServerOnline())) {
+      setStatus("⚠️ Backend server is offline. Start it with 'node server.js', then click Analyze again.", 'high');
+      return;
+    }
+
+    setStatus('Analyzing… the first check can take a few seconds.', 'loading');
     const formData = new FormData();
-    formData.append('image', file, file.name);
-
-    const response = await fetch('http://localhost:3000/extract', {
-      method: 'POST',
-      body: formData,
-    });
-
+    formData.append('image', currentFile, currentFile.name);
+    const response = await fetch(`${SERVER_URL}/extract`, { method: 'POST', body: formData });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       throw new Error(data.error || `Server returned ${response.status}`);
     }
-
-    const data = await response.json();
-    extractedText = data.metadata || '';
-    metadataOutput.textContent = extractedText || 'No metadata returned.';
-    rawMetadata.hidden = false;
-
-    // AI detection display
-    const ai = data.ai;
-    const aiDetails = document.getElementById('aiDetails');
-
-    if (ai && ai.verdict === 'AI') {
-      status.textContent = `⚠️ AI Generated${ai.generator ? ' — ' + ai.generator : ''}`;
-      status.className = 'status status-high';
-    } else if (ai && ai.verdict === 'REAL') {
-      status.textContent = '✅ Verified camera capture';
-      status.className = 'status status-low';
-    } else {
-      status.textContent = '❔ No metadata proof — needs model';
-      status.className = 'status status-unknown';
-    }
-
-    // Show matched reasons
-    if (ai && ai.reasons && ai.reasons.length > 0) {
-      aiDetails.innerHTML =
-        '<strong>Why:</strong><ul>' + ai.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('') + '</ul>';
-      aiDetails.style.display = 'block';
-    } else {
-      aiDetails.innerHTML = '';
-      aiDetails.style.display = 'none';
-    }
-
-    downloadButton.disabled = !extractedText;
+    renderResult(await response.json());
   } catch (error) {
-    metadataOutput.textContent = '';
-    rawMetadata.hidden = true;
-    status.textContent = `Extraction failed: ${error.message}`;
-    status.className = 'status';
+    resetResults();
+    setStatus(`Analysis failed: ${error.message}`, 'high');
     console.error(error);
   } finally {
-    extractButton.disabled = false;
+    setBusy(false);
   }
+}
+
+function formatDate(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderResult(data) {
+  const ai = data.ai || {};
+  const provenance = data.provenance || { summary: '', facts: {}, history: [] };
+
+  if (ai.verdict === 'AI') {
+    setStatus(`⚠️ AI Generated${ai.generator ? ` — ${ai.generator}` : ''}`, 'high');
+  } else if (ai.verdict === 'REAL') {
+    setStatus('✅ Verified camera capture', 'low');
+  } else {
+    setStatus('❔ No metadata proof — needs model', 'unknown');
+  }
+
+  // Result card
+  resultSummary.textContent = provenance.summary || '';
+  const factLabels = { tool: 'Made with', camera: 'Camera', signedBy: 'Signed by', date: 'Created' };
+  for (const [key, label] of Object.entries(factLabels)) {
+    const value = provenance.facts?.[key];
+    if (!value) continue;
+    resultFacts.append(el('dt', '', label), el('dd', '', key === 'date' ? formatDate(value) : value));
+  }
+  resultCard.hidden = !provenance.summary;
+
+  // Content credentials history (oldest first)
+  for (const step of provenance.history || []) {
+    const item = el('li', `history-step${step.kind ? ` history-${step.kind}` : ''}`);
+    const head = el('div', 'history-head');
+    head.append(el('span', 'history-app', step.app || step.generator || 'Unknown app'));
+    if (step.kind === 'ai') head.append(el('span', 'badge badge-ai', 'AI'));
+    if (step.kind === 'capture') head.append(el('span', 'badge badge-capture', 'Camera'));
+    item.append(head);
+    const meta = [step.signer ? `Signed by ${step.signer}` : 'Unsigned', step.time ? formatDate(step.time) : null];
+    item.append(el('div', 'history-meta', meta.filter(Boolean).join(' · ')));
+    const actions = (step.actions || []).map((a) => (a.source ? `${a.label} (${a.source})` : a.label));
+    item.append(el('div', 'history-actions', actions.length ? actions.join(', ') : 'No actions recorded'));
+    historyList.append(item);
+  }
+  historySection.hidden = !provenance.history?.length;
+
+  // Technical reasons
+  if (ai.reasons?.length) {
+    const list = el('ul');
+    for (const reason of ai.reasons) list.append(el('li', '', reason));
+    aiDetails.append(list);
+    detailsSection.hidden = false;
+  }
+
+  extractedText = data.metadata || '';
+  metadataOutput.textContent = extractedText || 'No metadata returned.';
+  rawMetadata.hidden = false;
+  downloadButton.disabled = !extractedText;
+}
+
+/**
+ * Downloads an image URL (from a right-click or a drop) into a File.
+ * @param {string} url  http(s) or data: URL of the image
+ * @returns {Promise<File>}
+ * @throws {Error} If the URL type is unsupported or the download fails
+ */
+async function fetchImageAsFile(url) {
+  const scheme = url.split(':')[0].toLowerCase();
+  if (!['http', 'https', 'data'].includes(scheme)) {
+    throw new Error(`can't download ${scheme}: images — save the image and choose it instead`);
+  }
+  const response = await fetch(url, { credentials: 'include' });
+  if (!response.ok) throw new Error(`download failed (HTTP ${response.status})`);
+  const blob = await response.blob();
+  let name = 'web-image';
+  if (scheme !== 'data') {
+    const last = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
+    if (last) name = last;
+  }
+  if (!/\.[a-z0-9]{2,5}$/i.test(name) && blob.type.startsWith('image/')) name += `.${blob.type.split('/')[1]}`;
+  return new File([blob], name, { type: blob.type });
+}
+
+async function analyzeUrl(url) {
+  resetResults();
+  setStatus('Downloading image…', 'loading');
+  try {
+    await selectFile(await fetchImageAsFile(url));
+  } catch (error) {
+    setStatus(`Could not load that image: ${error.message}`, 'high');
+    console.error(error);
+  }
+}
+
+// --- Inputs: file picker, drag and drop, right-click (via background.js) ---
+
+fileInput.addEventListener('change', () => {
+  selectFile(fileInput.files[0] || null);
+});
+
+extractButton.addEventListener('click', () => {
+  analyze();
+});
+
+dropZone.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  dropZone.classList.add('is-dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('is-dragover');
+});
+
+dropZone.addEventListener('drop', (event) => {
+  event.preventDefault();
+  dropZone.classList.remove('is-dragover');
+  if (busy) return;
+  const file = event.dataTransfer.files[0];
+  if (file) {
+    selectFile(file);
+    return;
+  }
+  const url = (event.dataTransfer.getData('text/uri-list') || event.dataTransfer.getData('text/plain'))
+    .split(/\r?\n/)
+    .find((line) => line && !line.startsWith('#'));
+  if (url) analyzeUrl(url.trim());
+});
+
+let lastPendingAt = 0;
+async function handlePendingImage(pending) {
+  if (!pending?.srcUrl || pending.requestedAt <= lastPendingAt) return;
+  lastPendingAt = pending.requestedAt;
+  await chrome.storage.session.remove('pendingImage');
+  await analyzeUrl(pending.srcUrl);
+}
+
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.session) {
+  chrome.storage.session
+    .get('pendingImage')
+    .then(({ pendingImage }) => handlePendingImage(pendingImage))
+    .catch((err) => console.error('Could not read pending image:', err));
+  chrome.storage.session.onChanged.addListener((changes) => {
+    if (changes.pendingImage) handlePendingImage(changes.pendingImage.newValue);
+  });
+}
+
+// --- Raw metadata: search and copy ---
+
+metadataSearch.addEventListener('input', () => {
+  const query = metadataSearch.value.trim().toLowerCase();
+  if (!query) {
+    metadataOutput.textContent = extractedText;
+    return;
+  }
+  const out = [];
+  let header = null;
+  for (const line of extractedText.split(/\r?\n/)) {
+    if (/^-{4}\s.+\s-{4}$/.test(line)) {
+      header = line;
+      continue;
+    }
+    if (!line.toLowerCase().includes(query)) continue;
+    if (header) {
+      out.push(header);
+      header = null;
+    }
+    out.push(line);
+  }
+  metadataOutput.textContent = out.length ? out.join('\n') : 'No matching tags.';
+});
+
+copyButton.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(extractedText);
+    copyButton.textContent = 'Copied ✓';
+  } catch (error) {
+    copyButton.textContent = 'Copy failed';
+    console.error('Copy failed:', error);
+  }
+  setTimeout(() => {
+    copyButton.textContent = 'Copy';
+  }, 1500);
 });
 
 downloadButton.addEventListener('click', () => {
   if (!extractedText) {
-    status.textContent = 'No metadata available to download.';
+    setStatus('No metadata available to download.');
     return;
   }
 

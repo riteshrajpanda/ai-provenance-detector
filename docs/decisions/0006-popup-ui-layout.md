@@ -1,7 +1,8 @@
 # 0006. Popup UI layout and verdict styling
 
 - **Date:** 2026-12-03
-- **Status:** Accepted
+- **Status:** Partly superseded by 0008 (side panel replaces the popup; 400px width / 80px preview / 600px limits no
+  longer apply). Styling decisions still hold.
 
 ## Context
 Playwright screenshots of the popup showed: outdated subtitle, the browser's grey file button, disabled buttons that

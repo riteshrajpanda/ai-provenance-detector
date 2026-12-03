@@ -7,8 +7,14 @@
 
 body {
   margin: 0;
-  min-width: 400px;
+  min-height: 100vh;
   background: linear-gradient(135deg, #090d16 0%, #1e1b4b 100%);
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
 }
 
 .container {
@@ -54,9 +60,26 @@ p {
   transition: all 0.2s ease;
 }
 
-.file-label:hover {
+.file-label:hover,
+.file-label.is-dragover {
   border-color: #818cf8;
   background: rgba(30, 41, 59, 0.6);
+}
+
+.file-label.is-dragover {
+  border-style: solid;
+  box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.2);
+}
+
+/* The hidden file input takes keyboard focus; show it on the drop zone */
+.file-label:focus-within {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+.file-label.is-busy {
+  cursor: progress;
+  opacity: 0.75;
 }
 
 .file-label span {
@@ -86,7 +109,7 @@ input[type="file"] {
 
 .preview {
   max-width: 100%;
-  max-height: 80px;
+  max-height: 160px;
   object-fit: contain;
   border-radius: 6px;
 }
@@ -97,12 +120,13 @@ input[type="file"] {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
 }
 
 button {
-  flex: 1;
+  flex: 1 1 130px;
   white-space: nowrap;
   padding: 10px 12px;
   border: none;
@@ -161,22 +185,190 @@ button:disabled {
   font-weight: 500;
 }
 
-.raw-metadata summary {
-  cursor: pointer;
+.status-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #c7d2fe;
+}
+
+.status-loading::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(165, 180, 252, 0.3);
+  border-top-color: #a5b4fc;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Result card */
+.result-card {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+
+.result-summary {
+  margin: 0 0 10px;
+  color: #f1f5f9;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.result-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.result-facts dt {
+  color: #94a3b8;
+}
+
+.result-facts dd {
+  margin: 0;
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+/* Content credentials history */
+.history {
+  margin: 0 0 16px;
+}
+
+.history h2,
+.collapsible summary {
+  margin: 0 0 8px;
   color: #94a3b8;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid #334155;
+}
+
+.history-step {
+  position: relative;
+  margin: 0 0 12px;
+  padding-left: 6px;
+  font-size: 0.82rem;
+}
+
+.history-step::before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #64748b;
+  border: 2px solid #0f172a;
+}
+
+.history-ai::before {
+  background: #f87171;
+}
+
+.history-capture::before {
+  background: #34d399;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.history-meta {
+  color: #94a3b8;
+}
+
+.history-actions {
+  color: #cbd5e1;
+}
+
+.badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.badge-ai {
+  color: #fecaca;
+  background: rgba(220, 38, 38, 0.35);
+}
+
+.badge-capture {
+  color: #a7f3d0;
+  background: rgba(5, 150, 105, 0.35);
+}
+
+/* Collapsible sections (Details, Raw metadata) */
+.collapsible {
+  margin: 0 0 12px;
+}
+
+.collapsible summary {
+  cursor: pointer;
+}
+
+.collapsible summary:hover {
+  color: #c7d2fe;
+}
+
+.raw-toolbar {
+  display: flex;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
-.raw-metadata summary:hover {
-  color: #c7d2fe;
+.raw-toolbar input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #0b0f19;
+  color: #e2e8f0;
+  font-size: 0.82rem;
+}
+
+.small-button {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  background: #334155;
+  color: #e2e8f0;
+}
+
+.small-button:hover {
+  background: #475569;
 }
 
 .metadata-output {
   margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space: pre;
   background: #0b0f19;
   border: 1px solid #1e293b;
   border-radius: 8px;
@@ -230,7 +422,7 @@ button:disabled {
 }
 
 .ai-details {
-  margin: 12px 0;
+  margin: 0;
   padding: 10px 14px;
   background: rgba(30, 41, 59, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.08);

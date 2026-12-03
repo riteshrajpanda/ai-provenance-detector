@@ -6,7 +6,9 @@ anything, it says so and the image goes to the trained models.
 
 It has three parts:
 - **Backend** (`server.js`): Express API that runs ExifTool and c2patool on an uploaded image.
-- **Chromium extension** (`popup.html`, `popup.js`, `styles.css`, `manifest.json`): pick an image, see the verdict.
+- **Chromium extension** (`manifest.json`, `background.js`, `popup.html`, `popup.js`, `styles.css`, `icons/`): a side
+  panel where you pick, drop or right-click an image and see the verdict, a plain-language summary and its content
+  credentials history.
 - **CLI** (`extract-metadata.js`): the same analysis from the terminal, writing a `.exiftool.txt` report.
 
 ## Verdicts
@@ -57,13 +59,24 @@ one-line `summary`, `facts` (tool, camera, signer, date), the content credential
 
 ## Use the extension
 
-1. Open `chrome://extensions/` (or `edge://extensions/`), enable **Developer mode**.
-2. **Load unpacked** → select this project folder.
-3. Start the backend, click the extension icon, choose an image, click **Analyze Provenance**.
-4. The popup shows the verdict, the reasons ("Why"), and a collapsible raw metadata section.
-   **Download metadata** saves the report as `.exiftool.txt`.
+Needs Chrome or Edge 116+.
 
-If the backend is not running, the popup says so and keeps the Analyze button disabled.
+1. Open `chrome://extensions/` (or `edge://extensions/`), enable **Developer mode**.
+2. **Load unpacked** → select this project folder. Chrome warns that it can "read and change all your data on all
+   websites": that is needed to download images you right-click (see decision 0008).
+3. Start the backend. Then any of:
+   - click the extension icon to open the **side panel**, and click or drop an image into it;
+   - drag an image from a web page onto the panel;
+   - **right-click an image on any page → "Check provenance"**.
+4. Analysis starts automatically. The panel shows:
+   - the verdict and a one-line summary ("Made with Adobe Firefly Image 5 — signed by Adobe Inc.", "Taken on Google
+     Pixel 10 — camera signature verified") with tool / camera / signer / date;
+   - **Content credentials history** — each step that signed the image (e.g. Pixel Camera → Google Photos);
+   - **Details** (technical reasons) and **Raw metadata** with search and Copy;
+   - **Download metadata** saves the report as `.exiftool.txt`.
+
+If the backend is offline, the panel says so; start it and click **Analyze again**. Images on websites often have their
+metadata stripped, so right-click results are frequently `UNKNOWN`.
 
 ## Use the CLI
 
@@ -94,4 +107,5 @@ Without internet, remote manifests and `REAL` verification fall back to `UNKNOWN
 
 - Tests: `npm test` (Node's built-in runner, no network needed; fixtures in `tests/fixtures/`).
 - Lint: `npm run lint` (Biome). Fix: `npm run lint:fix`.
+- Icons: edit `icons/icon.svg`, then re-render `icon-16/32/48/128.png` (decision 0010).
 - Agent/coding rules: [CLAUDE.md](CLAUDE.md). Decisions: [docs/decisions/](docs/decisions/README.md).
