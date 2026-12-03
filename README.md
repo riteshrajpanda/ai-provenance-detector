@@ -76,7 +76,8 @@ Needs Chrome or Edge 116+.
    - **Download metadata** saves the report as `.exiftool.txt`.
 
 If the backend is offline, the panel says so; start it and click **Analyze again**. Images on websites often have their
-metadata stripped, so right-click results are frequently `UNKNOWN`.
+metadata stripped, so right-click results are frequently `UNKNOWN`. Right-click also works on images a page shows through
+`blob:` URLs, such as ChatGPT's generated images (decision 0011).
 
 ## Use the CLI
 

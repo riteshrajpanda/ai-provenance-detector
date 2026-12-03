@@ -1,7 +1,7 @@
 # 0008. Side panel, right-click "Check provenance", and `<all_urls>`
 
 - **Date:** 2026-12-03
-- **Status:** Accepted
+- **Status:** Accepted; the `blob:` limitation is superseded by 0011
 
 ## Context
 The popup was limited to 600px height, closed when focus left it, and checking a web image meant saving it and picking

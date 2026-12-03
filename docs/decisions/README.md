@@ -14,9 +14,10 @@ the old one `Status: Superseded by NNNN`.
 | [0005](0005-server-omits-system-metadata.md) | Server omits ExifTool's System group | Accepted |
 | [0006](0006-popup-ui-layout.md) | Popup UI layout and verdict styling | Partly superseded by 0008 |
 | [0007](0007-decision-records-replace-spec.md) | Decision records + CLAUDE.md replace spec.md / AGENTS.md | Accepted |
-| [0008](0008-side-panel-and-right-click.md) | Side panel, right-click "Check provenance", `<all_urls>` | Accepted |
+| [0008](0008-side-panel-and-right-click.md) | Side panel, right-click "Check provenance", `<all_urls>` | Accepted (blob: part superseded by 0011) |
 | [0009](0009-result-card-from-c2patool.md) | Plain-language result card and history from c2patool | Accepted |
 | [0010](0010-tests-and-icons.md) | Test setup (node:test, fixtures, stubs) and generated icons | Accepted |
+| [0011](0011-read-blob-images-in-page.md) | Read right-clicked `blob:` images (e.g. ChatGPT) inside the page | Accepted |
 
 ## Template
 

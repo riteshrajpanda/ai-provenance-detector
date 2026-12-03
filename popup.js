@@ -202,21 +202,58 @@ function renderResult(data) {
 }
 
 /**
+ * Reads a blob: image URL inside the page that created it (blob URLs only work there, e.g. ChatGPT's generated images)
+ * and returns it as a data: URL.
+ * @param {number} tabId  Tab the image is in
+ * @param {number} frameId  Frame the image is in
+ * @param {string} blobUrl  blob: URL of the image
+ * @returns {Promise<string>}  data: URL with the image bytes
+ * @throws {Error} If the script can't run in the page or the blob can't be read
+ */
+async function readBlobInPage(tabId, frameId, blobUrl) {
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId, frameIds: [frameId] },
+    func: async (url) => {
+      const blob = await (await fetch(url)).blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    },
+    args: [blobUrl],
+  });
+  if (!injection || typeof injection.result !== 'string') throw new Error('the page did not return the image');
+  return injection.result;
+}
+
+/**
  * Downloads an image URL (from a right-click or a drop) into a File.
- * @param {string} url  http(s) or data: URL of the image
+ * @param {string} url  http(s), data: or blob: URL of the image
+ * @param {{ tabId?: number|null, frameId?: number, pageUrl?: string|null }} [source]  Where a right-clicked image
+ *   came from; required for blob: URLs
  * @returns {Promise<File>}
  * @throws {Error} If the URL type is unsupported or the download fails
  */
-async function fetchImageAsFile(url) {
+async function fetchImageAsFile(url, source = {}) {
   const scheme = url.split(':')[0].toLowerCase();
-  if (!['http', 'https', 'data'].includes(scheme)) {
+  let fetchUrl = url;
+  if (scheme === 'blob') {
+    if (source.tabId === null || source.tabId === undefined) {
+      throw new Error("can't read blob: images dropped from a page — right-click the image instead");
+    }
+    fetchUrl = await readBlobInPage(source.tabId, source.frameId || 0, url);
+  } else if (!['http', 'https', 'data'].includes(scheme)) {
     throw new Error(`can't download ${scheme}: images — save the image and choose it instead`);
   }
-  const response = await fetch(url, { credentials: 'include' });
+  const response = await fetch(fetchUrl, { credentials: 'include' });
   if (!response.ok) throw new Error(`download failed (HTTP ${response.status})`);
   const blob = await response.blob();
   let name = 'web-image';
-  if (scheme !== 'data') {
+  if (scheme === 'blob' && source.pageUrl) {
+    name = `${new URL(source.pageUrl).hostname.replace(/^www\./, '')}-image`;
+  } else if (scheme === 'http' || scheme === 'https') {
     const last = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
     if (last) name = last;
   }
@@ -224,11 +261,11 @@ async function fetchImageAsFile(url) {
   return new File([blob], name, { type: blob.type });
 }
 
-async function analyzeUrl(url) {
+async function analyzeUrl(url, source) {
   resetResults();
   setStatus('Downloading image…', 'loading');
   try {
-    await selectFile(await fetchImageAsFile(url));
+    await selectFile(await fetchImageAsFile(url, source));
   } catch (error) {
     setStatus(`Could not load that image: ${error.message}`, 'high');
     console.error(error);
@@ -274,7 +311,7 @@ async function handlePendingImage(pending) {
   if (!pending?.srcUrl || pending.requestedAt <= lastPendingAt) return;
   lastPendingAt = pending.requestedAt;
   await chrome.storage.session.remove('pendingImage');
-  await analyzeUrl(pending.srcUrl);
+  await analyzeUrl(pending.srcUrl, pending);
 }
 
 if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.session) {
