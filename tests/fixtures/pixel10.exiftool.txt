@@ -1,0 +1,60 @@
+---- File ----
+File Type                       : JPEG
+Exif Byte Order                 : Little-endian (Intel, II)
+Image Width                     : 4080
+Image Height                    : 3072
+Encoding Process                : Baseline DCT, Huffman coding
+---- JFIF ----
+JFIF Version                    : 1.01
+X Resolution                    : 1
+Y Resolution                    : 1
+---- IFD0 ----
+Make                            : Google
+Camera Model Name               : Pixel 10 Pro XL
+X Resolution                    : 72
+Y Resolution                    : 72
+Software                        : HDR+ 1.0.798888532zd
+---- ExifIFD ----
+---- InteropIFD ----
+---- IFD1 ----
+X Resolution                    : 72
+Y Resolution                    : 72
+---- Photoshop ----
+---- XMP-x ----
+---- XMP-GCamera ----
+---- XMP-hdrgm ----
+---- XMP-xmpNote ----
+---- XMP-GContainer ----
+---- JUMBF ----
+JUMD Label                      : c2pa
+JUMD Label                      : urn:c2pa:dda7be75-6ea7-d5a1-65be-489b8fe017e9
+JUMD Label                      : c2pa.signature
+JUMD Label                      : c2pa.claim.v2
+JUMD Label                      : c2pa.assertions
+JUMD Label                      : c2pa.hash.multi-asset
+JUMD Label                      : c2pa.hash.data.part__1
+JUMD Label                      : c2pa.hash.data.part
+JUMD Label                      : c2pa.hash.data
+JUMD Label                      : c2pa.actions.v2
+JUMD Label                      : urn:c2pa:d66d8cbd-3669-e9d2-ea7b-46c68db11668
+JUMD Label                      : c2pa.signature
+JUMD Label                      : c2pa.claim.v2
+JUMD Label                      : c2pa.assertions
+JUMD Label                      : c2pa.hash.data
+JUMD Label                      : c2pa.actions.v2
+JUMD Label                      : c2pa.ingredient.v3
+---- CBOR ----
+Claim Generator Info Name       : Google C2PA SDK for Android
+Actions Action                  : c2pa.created
+Actions Digital Source Type     : http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture
+Claim Generator Info Name       : Google C2PA Core Generator Library
+Actions Action                  : c2pa.opened, c2pa.transcoded
+Actions Digital Source Type     : http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicallyEnhanced
+---- Jpeg2000 ----
+---- ICC-header ----
+---- ICC_Profile ----
+---- APP2 ----
+---- MPF0 ----
+---- MPImage1 ----
+---- MPImage2 ----
+---- Google ----

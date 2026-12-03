@@ -37,7 +37,7 @@ The reasoning behind each rule is in [docs/decisions/](docs/decisions/README.md)
    `exiftool_files/` folder in the project root (or have `exiftool` on your PATH). Tested with 13.59.
 3. **c2patool:** download `c2patool-v0.27.23-x86_64-pc-windows-msvc.zip` from the
    [contentauth/c2pa-rs releases](https://github.com/contentauth/c2pa-rs/releases) and put `c2patool.exe` in the project
-   root (or on your PATH). Needed only for `REAL` verdicts.
+   root (or on your PATH). Needed for `REAL` verdicts and for the signer/history shown in the extension.
 
 Both binaries are git-ignored.
 
@@ -50,7 +50,10 @@ node server.js
 Listens on port 3000 (`GET /` health check, `POST /extract` with form field `image`). The extension expects port 3000.
 Restart the server after changing any `.js` file — Node only loads code at startup.
 
-The first `REAL` check downloads the trust lists (cached 24 h in the OS temp folder).
+The first check of an image with content credentials downloads the trust lists (cached 24 h in the OS temp folder).
+
+`POST /extract` returns `{ metadata, ai, provenance }`: `ai.verdict` is `AI` / `REAL` / `UNKNOWN`; `provenance` has a
+one-line `summary`, `facts` (tool, camera, signer, date), the content credentials `history` and `validationState`.
 
 ## Use the extension
 
@@ -70,7 +73,8 @@ node extract-metadata.js -o "C:\output" "image1.jpg" "image2.png"
 node extract-metadata.js -o "C:\output\report.txt" "image.jpg"
 ```
 
-Writes `<image-name>.exiftool.txt` (next to the image, or in `-o`) and prints the verdict and reasons.
+Writes `<image-name>.exiftool.txt` (next to the image, or in `-o`) and prints the verdict, summary, reasons and content
+credentials history.
 
 ## Configuration
 
@@ -88,5 +92,6 @@ Without internet, remote manifests and `REAL` verification fall back to `UNKNOWN
 
 ## Development
 
+- Tests: `npm test` (Node's built-in runner, no network needed; fixtures in `tests/fixtures/`).
 - Lint: `npm run lint` (Biome). Fix: `npm run lint:fix`.
 - Agent/coding rules: [CLAUDE.md](CLAUDE.md). Decisions: [docs/decisions/](docs/decisions/README.md).

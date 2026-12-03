@@ -1,0 +1,9 @@
+---- File ----
+File Type                       : JPEG
+Image Width                     : 640
+Image Height                    : 640
+Encoding Process                : Baseline DCT, Huffman coding
+---- JFIF ----
+JFIF Version                    : 1.01
+X Resolution                    : 1
+Y Resolution                    : 1

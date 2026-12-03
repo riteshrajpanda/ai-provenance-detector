@@ -1,0 +1,41 @@
+{
+  "active_manifest": "urn:c2pa:72d7705b-fe04-45fd-98a2-da1d001ef5d7",
+  "validation_state": "Trusted",
+  "manifests": {
+    "urn:c2pa:72d7705b-fe04-45fd-98a2-da1d001ef5d7": {
+      "claim_generator_info": [
+        {
+          "name": "OpenAI Media Service API"
+        }
+      ],
+      "signature_info": {
+        "issuer": "OpenAI OpCo, LLC",
+        "common_name": "OpenAI Media Service",
+        "time": "2026-08-01T13:16:41.551861+00:00"
+      },
+      "assertions": [
+        {
+          "label": "c2pa.actions.v2",
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+                "softwareAgent": {
+                  "name": "gpt-image",
+                  "version": "2.0"
+                }
+              },
+              {
+                "action": "c2pa.converted"
+              },
+              {
+                "action": "c2pa.watermarked.unbound"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

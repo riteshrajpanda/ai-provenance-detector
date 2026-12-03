@@ -1,0 +1,30 @@
+{
+  "active_manifest": "urn:c2pa:992bb938-faa9-4193-a911-8803ecaa1646",
+  "validation_state": "Valid",
+  "manifests": {
+    "urn:c2pa:992bb938-faa9-4193-a911-8803ecaa1646": {
+      "claim_generator_info": [
+        {
+          "name": "TestCamera"
+        }
+      ],
+      "signature_info": {
+        "issuer": "C2PA Test Signing Cert",
+        "common_name": "C2PA Signer"
+      },
+      "assertions": [
+        {
+          "label": "c2pa.actions.v2",
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

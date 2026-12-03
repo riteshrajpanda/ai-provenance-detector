@@ -1,0 +1,65 @@
+{
+  "active_manifest": "urn:c2pa:d66d8cbd-3669-e9d2-ea7b-46c68db11668",
+  "validation_state": "Trusted",
+  "manifests": {
+    "urn:c2pa:d66d8cbd-3669-e9d2-ea7b-46c68db11668": {
+      "claim_generator_info": [
+        {
+          "name": "Google C2PA Core Generator Library"
+        }
+      ],
+      "signature_info": {
+        "issuer": "Google LLC",
+        "common_name": "Google Media Processing Services",
+        "time": "2026-12-03T14:46:18+00:00"
+      },
+      "ingredients": [
+        {
+          "relationship": "parentOf",
+          "active_manifest": "urn:c2pa:dda7be75-6ea7-d5a1-65be-489b8fe017e9"
+        }
+      ],
+      "assertions": [
+        {
+          "label": "c2pa.actions.v2",
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.opened"
+              },
+              {
+                "action": "c2pa.transcoded",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicallyEnhanced"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "urn:c2pa:dda7be75-6ea7-d5a1-65be-489b8fe017e9": {
+      "claim_generator_info": [
+        {
+          "name": "Google C2PA SDK for Android"
+        }
+      ],
+      "signature_info": {
+        "issuer": "Google LLC",
+        "common_name": "Pixel Camera",
+        "time": "2025-08-27T02:01:08+00:00"
+      },
+      "assertions": [
+        {
+          "label": "c2pa.actions.v2",
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/computationalCapture"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

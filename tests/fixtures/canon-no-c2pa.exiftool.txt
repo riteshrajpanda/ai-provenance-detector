@@ -1,0 +1,25 @@
+---- File ----
+File Type                       : JPEG
+Exif Byte Order                 : Little-endian (Intel, II)
+Image Width                     : 100
+Image Height                    : 68
+Encoding Process                : Baseline DCT, Huffman coding
+---- JFIF ----
+JFIF Version                    : 1.01
+X Resolution                    : 72
+Y Resolution                    : 72
+---- IFD0 ----
+Make                            : Canon
+Camera Model Name               : Canon EOS 40D
+X Resolution                    : 72
+Y Resolution                    : 72
+Software                        : GIMP 2.4.5
+---- ExifIFD ----
+---- InteropIFD ----
+---- IFD1 ----
+X Resolution                    : 72
+Y Resolution                    : 72
+---- ICC-header ----
+---- ICC_Profile ----
+---- ICC-view ----
+---- ICC-meas ----
