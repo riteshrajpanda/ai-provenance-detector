@@ -1,10 +1,10 @@
 const express = require('express');
 const multer = require('multer');
 const cors = require('cors');
-const { spawn } = require('child_process');
-const fs = require('fs');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
 const { analyzeWithRemoteManifest, EXIFTOOL_CMD } = require('./ai-detect');
-const path = require('path');
+const path = require('node:path');
 const crypto = require('node:crypto');
 
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
@@ -63,7 +63,7 @@ app.post('/extract', upload.single('image'), (req, res) => {
   });
 });
 
-app.get('/', (req, res) => res.send('ExifTool backend running'));
+app.get('/', (_req, res) => res.send('ExifTool backend running'));
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`ExifTool backend listening on ${port}`));

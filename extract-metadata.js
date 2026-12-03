@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-const { spawn } = require('child_process');
-const { basename, dirname, extname, join } = require('path');
-const { writeFileSync } = require('fs');
+const { spawn } = require('node:child_process');
+const { basename, dirname, extname, join } = require('node:path');
+const { writeFileSync } = require('node:fs');
 const { analyzeWithRemoteManifest, EXIFTOOL_CMD } = require('./ai-detect');
 
 const args = process.argv.slice(2);
