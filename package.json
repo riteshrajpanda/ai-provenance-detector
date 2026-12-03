@@ -1,13 +1,13 @@
 {
-  "dependencies": {
-    "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "multer": "^2.2.0"
+  "name": "ai-provenance-detector",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Checks image metadata and C2PA content credentials for proof an image is AI-generated or a real photo.",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
   },
-  "name": "major-project-v2",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
@@ -16,10 +16,20 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write ."
   },
-  "keywords": [],
+  "keywords": [
+    "c2pa",
+    "content-credentials",
+    "exiftool",
+    "ai-detection",
+    "provenance"
+  ],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "multer": "^2.2.0"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.5.8"
   }

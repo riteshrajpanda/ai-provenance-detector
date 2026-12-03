@@ -45,7 +45,7 @@ The reasoning behind each rule is in [docs/decisions/](docs/decisions/README.md)
 
 ## Setup (Windows)
 
-1. Install Node.js (v18+; tested on v24) and run `npm install`.
+1. Install Node.js 22 or newer (tested on 24) and run `npm install`.
 2. **ExifTool:** download the Windows package from https://exiftool.org and put `exiftool.exe` **and** its
    `exiftool_files/` folder in `tools/`. Tested with 13.59.
 3. **c2patool:** download `c2patool-v0.27.23-x86_64-pc-windows-msvc.zip` from the
