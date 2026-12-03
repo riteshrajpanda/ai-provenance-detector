@@ -123,5 +123,6 @@ Without internet, remote manifests and `REAL` verification fall back to `UNKNOWN
 
 - Tests: `npm test` (Node's built-in runner, no network needed; fixtures in `tests/fixtures/`).
 - Lint: `npm run lint` (Biome). Fix: `npm run lint:fix`.
+- CI: GitHub Actions runs `npm test` and Biome on every push and pull request (`.github/workflows/ci.yml`).
 - Icons: edit `extension/icons/icon.svg`, then re-render `icon-16/32/48/128.png` (decision 0010).
 - Agent/coding rules: [CLAUDE.md](CLAUDE.md). Decisions: [docs/decisions/](docs/decisions/README.md).

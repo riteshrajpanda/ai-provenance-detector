@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Tests need no network, ExifTool or c2patool (fixtures + stubs, see docs/decisions/0010)
+      - name: Test
+        run: npm test
+
+      - name: Lint
+        run: npx biome ci .
