@@ -19,6 +19,7 @@ the old one `Status: Superseded by NNNN`.
 | [0010](0010-tests-and-icons.md) | Test setup (node:test, fixtures, stubs) and generated icons | Accepted |
 | [0011](0011-read-blob-images-in-page.md) | Read right-clicked `blob:` images (e.g. ChatGPT) inside the page | Accepted |
 | [0012](0012-repo-structure.md) | Repo structure: `extension/`, `tools/` (+ tool resolution), `samples/` | Accepted |
+| [0013](0013-audio-provenance.md) | Audio provenance: same rules on WAV/MP3/M4A, MP3 read through c2patool | Accepted |
 
 ## Template
 

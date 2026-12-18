@@ -1,0 +1,22 @@
+---- ExifTool ----
+ExifTool Version Number         : 13.69
+---- File ----
+File Type                       : MP3
+File Type Extension             : mp3
+MIME Type                       : audio/mpeg
+ID3 Size                        : 45
+---- MPEG ----
+MPEG Audio Version              : 2
+Audio Layer                     : 3
+Audio Bitrate                   : 64 kbps
+Sample Rate                     : 22050
+Channel Mode                    : Single Channel
+MS Stereo                       : Off
+Intensity Stereo                : Off
+Copyright Flag                  : False
+Original Media                  : False
+Emphasis                        : None
+---- ID3v2_4 ----
+Encoder Settings                : Lavf60.16.100
+---- Composite ----
+Duration                        : 2.09 s (approx)

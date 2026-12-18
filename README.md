@@ -36,6 +36,8 @@ How it decides:
   Gemini, Imagen, Bing Image Creator); Stable Diffusion generation parameters in PNG text.
 - **Remote manifests:** if the file only links to its content credentials (Adobe Firefly does this), they are
   downloaded from an allowlisted host and checked too.
+- **Audio (WAV, MP3, M4A):** same rules through the API and CLI (decision 0013). Only files that still carry a manifest
+  are decided; audio re-encoded by YouTube or Instagram is `UNKNOWN`. The extension UI is image-only for now.
 - **REAL:** C2PA `digitalCapture` / `computationalCapture`, **and** the signature must be `Trusted` by c2patool against
   the official C2PA and CAI trust lists. Self-signed or forged credentials give `UNKNOWN`.
 

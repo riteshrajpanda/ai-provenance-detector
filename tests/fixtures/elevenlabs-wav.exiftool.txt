@@ -1,0 +1,64 @@
+---- ExifTool ----
+ExifTool Version Number         : 13.69
+---- File ----
+File Type                       : WAV
+File Type Extension             : wav
+MIME Type                       : audio/x-wav
+---- RIFF ----
+Encoding                        : Microsoft PCM
+Num Channels                    : 1
+Sample Rate                     : 22050
+Avg Bytes Per Sec               : 44100
+Bits Per Sample                 : 16
+Software                        : Lavf60.16.100
+---- JUMBF ----
+JUMD Type                       : (c2pa)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label
+JUMD Label                      : c2pa
+JUMD Type                       : (c2ma)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label
+JUMD Label                      : urn:c2pa:5c30ac4c-857c-4cbf-a1be-00656f47356d
+JUMD Type                       : (c2as)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label
+JUMD Label                      : c2pa.assertions
+JUMD Type                       : (cbor)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label, [4]
+JUMD Label                      : c2pa.actions.v2
+JUMD Type                       : (cbor)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label, [4]
+JUMD Label                      : c2pa.hash.data
+JUMD Type                       : (c2cl)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label
+JUMD Label                      : c2pa.claim.v2
+JUMD Type                       : (c2cs)-0011-0010-800000aa00389b71
+JUMD Toggles                    : Requestable, Label
+JUMD Label                      : c2pa.signature
+---- Jpeg2000 ----
+C2PA Actions V2 Salt            : a0623b87c2532db7c299c4984357d62b
+C2PA Hash Data Salt             : ee326afa63d5c1ba5d97a3f2d10686d4
+---- CBOR ----
+Actions Action                  : c2pa.created
+Actions Digital Source Type     : http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia
+Exclusions Start                : 88278
+Exclusions Length               : 13457
+Name                            : jumbf manifest
+Alg                             : sha256
+Hash                            : (Binary data 32 bytes, use -b option to extract)
+Pad                             : (Binary data 8 bytes, use -b option to extract)
+Instance ID                     : xmp:iid:200cac54-7150-44d8-91ef-c8c400982d6c
+Claim Generator Info Name       : ElevenLabs
+Claim Generator Info Version    : 1.0
+Claim Generator Info Org Contentauth C2 Pa Rs: 0.90.23
+Signature                       : self#jumbf=/c2pa/urn:c2pa:5c30ac4c-857c-4cbf-a1be-00656f47356d/c2pa.signature
+Created Assertions Url          : self#jumbf=c2pa.assertions/c2pa.hash.data
+Created Assertions Hash         : (Binary data 32 bytes, use -b option to extract)
+Gathered Assertions Url         : self#jumbf=c2pa.assertions/c2pa.actions.v2
+Gathered Assertions Hash        : (Binary data 32 bytes, use -b option to extract)
+Title                           : voice.wav
+Alg                             : sha256
+Item 0                          : (Binary data 1285 bytes, use -b option to extract)
+Item 1 Pad                      : (Binary data 10932 bytes, use -b option to extract)
+Item 2                          : null
+Item 3                          : (Binary data 64 bytes, use -b option to extract)
+---- Composite ----
+Duration                        : 2.00 s

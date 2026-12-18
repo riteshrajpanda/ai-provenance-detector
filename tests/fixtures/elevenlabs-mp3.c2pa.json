@@ -1,0 +1,84 @@
+{
+  "active_manifest": "urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf",
+  "manifests": {
+    "urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf": {
+      "claim_generator_info": [
+        {
+          "name": "ElevenLabs",
+          "version": "1.0",
+          "org.contentauth.c2pa_rs": "0.90.23"
+        }
+      ],
+      "title": "voice.wav",
+      "instance_id": "xmp:iid:4d16850a-15f2-4a99-9eb8-403bc7a314a7",
+      "assertions": [
+        {
+          "label": "c2pa.actions.v2",
+          "data": {
+            "actions": [
+              {
+                "action": "c2pa.created",
+                "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+              }
+            ]
+          }
+        }
+      ],
+      "signature_info": {
+        "alg": "Es256",
+        "issuer": "C2PA Test Signing Cert",
+        "common_name": "C2PA Signer",
+        "cert_serial_number": "640229841392226413189608867977836244731148734950"
+      },
+      "label": "urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf",
+      "claim_version": 2
+    }
+  },
+  "validation_status": [
+    {
+      "code": "signingCredential.untrusted",
+      "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.signature",
+      "explanation": "signing certificate untrusted"
+    }
+  ],
+  "validation_results": {
+    "activeManifest": {
+      "success": [
+        {
+          "code": "claimSignature.insideValidity",
+          "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.signature",
+          "explanation": "claim signature valid"
+        },
+        {
+          "code": "claimSignature.validated",
+          "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.signature",
+          "explanation": "claim signature valid"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.assertions/c2pa.hash.data",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.hash.data"
+        },
+        {
+          "code": "assertion.hashedURI.match",
+          "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.assertions/c2pa.actions.v2",
+          "explanation": "hashed uri matched: self#jumbf=c2pa.assertions/c2pa.actions.v2"
+        },
+        {
+          "code": "assertion.dataHash.match",
+          "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.assertions/c2pa.hash.data",
+          "explanation": "data hash valid"
+        }
+      ],
+      "informational": [],
+      "failure": [
+        {
+          "code": "signingCredential.untrusted",
+          "url": "self#jumbf=/c2pa/urn:c2pa:107ff39c-564e-4543-abed-3ac4edfceebf/c2pa.signature",
+          "explanation": "signing certificate untrusted"
+        }
+      ]
+    }
+  },
+  "validation_state": "Valid"
+}

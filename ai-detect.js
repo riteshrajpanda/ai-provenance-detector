@@ -74,6 +74,8 @@ const AI_SOFTWARE_PATTERNS = [
   { pattern: /\bbing\s*image\s*creator\b/i, generator: 'Bing Image Creator' },
   { pattern: /\bgoogle\s*imagen\b/i, generator: 'Google Imagen' },
   { pattern: /\bgemini\b/i, generator: 'Google Gemini' },
+  { pattern: /\beleven\s*labs\b/i, generator: 'ElevenLabs' },
+  { pattern: /\brespeecher\b/i, generator: 'Respeecher' },
 ];
 
 // Tags that carry software / agent identity information
@@ -243,7 +245,7 @@ function analyzeAI(exifToolText) {
   // --------------------------------------------------
   // Rule 5: C2PA/JUMBF present without an AI or capture claim (informational only)
   // --------------------------------------------------
-  const hasJUMBF = tags.some((t) => t.group.toLowerCase() === 'jumbf' || t.group.toLowerCase() === 'cbor');
+  const hasJUMBF = hasParsedC2pa(tags) || hasUndecodedC2pa(tags);
   if (hasJUMBF && result.confidence !== 'HIGH' && !hasSignedCapture) {
     // E.g. a real photo edited in Photoshop, or an older camera manifest (Leica M11-P) without a source type.
     // Not evidence either way — defer to the model.
@@ -280,6 +282,58 @@ function analyzeAI(exifToolText) {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * True if ExifTool decoded an embedded C2PA manifest (WAV, M4A, MP4 and images give a JUMBF/CBOR group).
+ *
+ * @param {{ group: string, key: string, value: string }[]} tags  Parsed ExifTool tags
+ * @returns {boolean}
+ */
+function hasParsedC2pa(tags) {
+  return tags.some((t) => ['jumbf', 'cbor'].includes(t.group.toLowerCase()));
+}
+
+/**
+ * True if the file carries a C2PA manifest that ExifTool lists but does not decode: MP3 keeps it in an ID3 GEOB
+ * frame (`GEOB-Mime: application/c2pa`), so only c2patool can read it.
+ *
+ * @param {{ group: string, key: string, value: string }[]} tags  Parsed ExifTool tags
+ * @returns {boolean}
+ */
+function hasUndecodedC2pa(tags) {
+  return tags.some((t) => t.key.toLowerCase().startsWith('geob-mime') && /^application\/c2pa\b/i.test(t.value));
+}
+
+/**
+ * Renders a c2patool manifest store as ExifTool-style text (AI-relevant fields only), so analyzeAI can apply its rules
+ * to C2PA data that ExifTool could not decode. Strings come from the file, so control characters are removed: a value
+ * must not be able to start a fake tag line.
+ *
+ * @param {object | null} store  Parsed c2patool JSON
+ * @returns {string}  Text block to append to the ExifTool output, or '' if the store has nothing relevant
+ */
+function c2paStoreToExifText(store) {
+  if (!store?.manifests) return '';
+  const clean = (v) =>
+    String(v)
+      .replace(/\p{Cc}+/gu, ' ')
+      .trim();
+  const lines = [];
+  for (const manifest of Object.values(store.manifests)) {
+    const info = Array.isArray(manifest.claim_generator_info) ? manifest.claim_generator_info[0] : null;
+    if (info?.name) lines.push(`Claim Generator Info Name       : ${clean(info.name)}`);
+    for (const assertion of manifest.assertions || []) {
+      if (!String(assertion.label).startsWith('c2pa.actions')) continue;
+      for (const a of assertion.data?.actions || []) {
+        if (a.action) lines.push(`Actions Action                  : ${clean(a.action)}`);
+        if (a.digitalSourceType) lines.push(`Actions Digital Source Type     : ${clean(a.digitalSourceType)}`);
+        const agent = a.softwareAgent && typeof a.softwareAgent === 'object' ? a.softwareAgent.name : a.softwareAgent;
+        if (agent) lines.push(`Actions Software Agent Name     : ${clean(agent)}`);
+      }
+    }
+  }
+  return lines.length ? `---- C2PA (c2patool) ----\n${lines.join('\n')}\n` : '';
+}
 
 function addMatch(result, confidence, tag, value, rule) {
   result.matches.push({ tag, value, rule, confidence });
@@ -700,9 +754,9 @@ async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
   let remoteError = null;
   let remoteBytes = null;
   const remoteUrl = findRemoteManifestUrl(exifToolText);
-  const hasEmbedded = parseExifToolOutput(exifToolText).some(
-    (t) => t.group.toLowerCase() === 'jumbf' || t.group.toLowerCase() === 'cbor',
-  );
+  const exifTags = parseExifToolOutput(exifToolText);
+  const undecodedC2pa = hasUndecodedC2pa(exifTags);
+  const hasEmbedded = hasParsedC2pa(exifTags) || undecodedC2pa;
 
   if (remoteUrl) {
     try {
@@ -714,9 +768,6 @@ async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
       console.warn(`Remote C2PA manifest check failed for ${remoteUrl}: ${err.message}`);
     }
   }
-
-  const ai = analyzeAI(metadata);
-  if (remoteError) ai.reasons.push(`Remote C2PA manifest could not be checked (${remoteError})`);
 
   // Run c2patool only on embedded C2PA or a manifest we downloaded ourselves from an allowlisted host —
   // left alone, c2patool would fetch any remote manifest URL itself.
@@ -743,6 +794,12 @@ async function analyzeWithRemoteManifest(exifToolText, exiftoolCmd, filePath) {
       }
     }
   }
+
+  // MP3: ExifTool does not decode the manifest, so the rules read c2patool's view of it instead.
+  if (undecodedC2pa) metadata += c2paStoreToExifText(store);
+
+  const ai = analyzeAI(metadata);
+  if (remoteError) ai.reasons.push(`Remote C2PA manifest could not be checked (${remoteError})`);
 
   if (ai.verdict === 'REAL') {
     let downgradeReason = null;

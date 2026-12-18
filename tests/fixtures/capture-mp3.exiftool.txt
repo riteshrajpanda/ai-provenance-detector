@@ -1,0 +1,28 @@
+---- ExifTool ----
+ExifTool Version Number         : 13.69
+Warning                         : [minor] Missing ID3 terminating frame
+---- File ----
+File Type                       : MP3
+File Type Extension             : mp3
+MIME Type                       : audio/mpeg
+ID3 Size                        : 13532
+---- MPEG ----
+MPEG Audio Version              : 2
+Audio Layer                     : 3
+Audio Bitrate                   : 64 kbps
+Sample Rate                     : 22050
+Channel Mode                    : Single Channel
+MS Stereo                       : Off
+Intensity Stereo                : Off
+Copyright Flag                  : False
+Original Media                  : False
+Emphasis                        : None
+---- ID3v2_4 ----
+Encoder Settings                : Lavf60.16.100
+---- ID3v2_3 ----
+GEOB-Mime                       : application/c2pa
+GEOB-File                       : c2pa
+GEOB-Desc                       : c2pa manifest store
+GEOB-Data                       : (Binary data 13445 bytes, use -b option to extract)
+---- Composite ----
+Duration                        : 2.09 s (approx)
