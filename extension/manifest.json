@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AI Provenance Detector",
   "version": "1.1",
-  "description": "Checks an image's metadata and content credentials for proof it is AI-generated or a real photo.",
+  "description": "Checks an image's or audio file's metadata and content credentials for proof it is AI-generated or a real capture.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

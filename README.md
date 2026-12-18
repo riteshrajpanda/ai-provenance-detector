@@ -37,7 +37,7 @@ How it decides:
 - **Remote manifests:** if the file only links to its content credentials (Adobe Firefly does this), they are
   downloaded from an allowlisted host and checked too.
 - **Audio (WAV, MP3, M4A):** same rules through the API and CLI (decision 0013). Only files that still carry a manifest
-  are decided; audio re-encoded by YouTube or Instagram is `UNKNOWN`. The extension UI is image-only for now.
+  are decided; audio re-encoded by YouTube or Instagram is `UNKNOWN`. The extension takes audio too (decision 0014).
 - **REAL:** C2PA `digitalCapture` / `computationalCapture`, **and** the signature must be `Trusted` by c2patool against
   the official C2PA and CAI trust lists. Self-signed or forged credentials give `UNKNOWN`.
 
@@ -81,9 +81,10 @@ Needs Chrome or Edge 116+.
 2. **Load unpacked** → select the **`extension`** folder (not the project root). Chrome warns that it can "read and change all your data on all
    websites": that is needed to download images you right-click (see decision 0008).
 3. Start the backend. Then any of:
-   - click the extension icon to open the **side panel**, and click or drop an image into it;
+   - click the extension icon to open the **side panel**, and click or drop an image or audio file (WAV, MP3, M4A;
+     MP4/MOV video also works) into it;
    - drag an image from a web page onto the panel;
-   - **right-click an image on any page → "Check provenance"**.
+   - **right-click an image, audio or video on any page → "Check provenance"**.
 4. Analysis starts automatically. The panel shows:
    - the verdict and a one-line summary ("Made with Adobe Firefly Image 5 — signed by Adobe Inc.", "Taken on Google
      Pixel 10 — camera signature verified") with tool / camera / signer / date;
@@ -93,7 +94,9 @@ Needs Chrome or Edge 116+.
 
 If the backend is offline, the panel says so; start it and click **Analyze again**. Images on websites often have their
 metadata stripped, so right-click results are frequently `UNKNOWN`. Right-click also works on images a page shows through
-`blob:` URLs, such as ChatGPT's generated images (decision 0011).
+`blob:` URLs, such as ChatGPT's generated images (decision 0011). Sites that stream audio or video (YouTube,
+Instagram) play from a blob with no file behind it and are usually re-encoded anyway, so download the file and drop it
+in instead. Files over 50 MB are refused.
 
 ## Use the CLI
 

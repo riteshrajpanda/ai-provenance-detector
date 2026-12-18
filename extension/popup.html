@@ -9,13 +9,17 @@
 <body>
   <div class="container">
     <h1>AI Provenance Detector</h1>
-    <p>Checks metadata and content credentials for proof an image is AI-generated or a real photo.</p>
+    <p>Checks metadata and content credentials for proof an image or audio file is AI-generated or a real capture.</p>
 
     <label id="dropZone" class="file-label">
-      <span>Click, drop an image, or right-click one on a page</span>
+      <span>Click, drop an image or audio file, or right-click one on a page</span>
       <img id="preview" class="preview" alt="Preview of the selected file" hidden />
+      <!-- biome-ignore lint/a11y/useMediaCaption: previews the user's own local file; no captions exist -->
+      <audio id="audioPreview" class="preview preview-media" controls hidden></audio>
+      <!-- biome-ignore lint/a11y/useMediaCaption: previews the user's own local file; no captions exist -->
+      <video id="videoPreview" class="preview preview-media" controls hidden></video>
       <span id="fileName" class="file-name">No file chosen</span>
-      <input id="fileInput" type="file" accept="image/*" />
+      <input id="fileInput" type="file" accept="image/*,audio/*,video/mp4,video/quicktime" />
     </label>
 
     <div class="actions">
@@ -50,6 +54,7 @@
     </details>
   </div>
 
+  <script src="media-types.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

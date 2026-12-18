@@ -1,5 +1,5 @@
-// Service worker: opens the side panel from the toolbar icon and adds the "Check provenance" image context menu.
-// The selected image's URL (plus its tab/frame, for blob: URLs that only exist inside the page) is handed to the panel
+// Service worker: opens the side panel from the toolbar icon and adds the "Check provenance" context menu for images,
+// audio and video. The selected media's URL (plus its tab/frame, for blob: URLs that only exist inside the page) is handed to the panel
 // through chrome.storage.session; the panel downloads it.
 
 const MENU_ID = 'check-provenance';
@@ -9,13 +9,13 @@ chrome.sidePanel
   .catch((err) => console.error('Could not set side panel behavior:', err));
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: MENU_ID, title: 'Check provenance', contexts: ['image'] }, () => {
+  chrome.contextMenus.create({ id: MENU_ID, title: 'Check provenance', contexts: ['image', 'audio', 'video'] }, () => {
     if (chrome.runtime.lastError) console.error('Could not create context menu:', chrome.runtime.lastError.message);
   });
 });
 
 /**
- * Handles a context-menu click on an image: opens the side panel and queues the image for analysis.
+ * Handles a context-menu click on an image, audio or video: opens the side panel and queues it for analysis.
  * Exposed on `self` so automated tests can trigger it without a real right-click.
  *
  * @param {{ menuItemId: string, srcUrl?: string, pageUrl?: string, frameId?: number }} info  Context menu click info

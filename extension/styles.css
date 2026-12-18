@@ -118,6 +118,10 @@ input[type="file"] {
   display: none;
 }
 
+.preview-media {
+  width: 100%;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,7 +1,9 @@
-// Side panel UI: pick / drop / right-click an image → analyze on the local backend → show verdict, result card,
-// content credentials history, details and searchable raw metadata.
+// Side panel UI: pick / drop / right-click an image or audio file → analyze on the local backend → show verdict,
+// result card, content credentials history, details and searchable raw metadata.
 
 const SERVER_URL = 'http://localhost:3000';
+// Same limit as the backend's upload limit (server.js); checked here so a big audio file gets a clear message
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 const fileInput = document.getElementById('fileInput');
 const dropZone = document.getElementById('dropZone');
@@ -12,7 +14,11 @@ const metadataOutput = document.getElementById('metadataOutput');
 const rawMetadata = document.getElementById('rawMetadata');
 const metadataSearch = document.getElementById('metadataSearch');
 const copyButton = document.getElementById('copyButton');
-const preview = document.getElementById('preview');
+const previews = {
+  image: document.getElementById('preview'),
+  audio: document.getElementById('audioPreview'),
+  video: document.getElementById('videoPreview'),
+};
 const fileNameLabel = document.getElementById('fileName');
 const resultCard = document.getElementById('resultCard');
 const resultSummary = document.getElementById('resultSummary');
@@ -23,6 +29,7 @@ const detailsSection = document.getElementById('detailsSection');
 const aiDetails = document.getElementById('aiDetails');
 
 let currentFile = null;
+let currentKind = 'image';
 let extractedText = '';
 let currentFileName = 'metadata';
 let previewUrl = null;
@@ -78,8 +85,8 @@ function resetResults() {
 }
 
 /**
- * Makes `file` the current image, shows its preview and analyzes it right away.
- * @param {File | null} file  Image to analyze, or null to clear
+ * Makes `file` the current file, shows its preview and analyzes it right away.
+ * @param {File | null} file  Image, audio or video file to analyze, or null to clear
  * @returns {Promise<void>}
  */
 async function selectFile(file) {
@@ -88,8 +95,12 @@ async function selectFile(file) {
 
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = file ? URL.createObjectURL(file) : null;
-  preview.src = previewUrl || '';
-  preview.hidden = !file;
+  currentKind = file ? MediaTypes.mediaKind(file.type, file.name) : 'image';
+  for (const [kind, element] of Object.entries(previews)) {
+    element.hidden = !file || kind !== currentKind;
+    if (element.hidden) element.removeAttribute('src');
+  }
+  if (file) previews[currentKind].src = previewUrl;
   fileNameLabel.textContent = file ? file.name : 'No file chosen';
   extractButton.disabled = !file;
 
@@ -102,12 +113,16 @@ async function selectFile(file) {
 }
 
 /**
- * Sends the current image to the backend and renders the result.
+ * Sends the current file to the backend and renders the result.
  * @returns {Promise<void>}
  */
 async function analyze() {
   if (!currentFile || busy) return;
   resetResults();
+  if (currentFile.size > MAX_UPLOAD_BYTES) {
+    setStatus(`File is larger than the ${MAX_UPLOAD_BYTES / 1024 / 1024} MB limit — it can't be checked here.`, 'high');
+    return;
+  }
   setBusy(true);
   setStatus('Checking backend server…', 'loading');
 
@@ -156,7 +171,7 @@ function renderResult(data) {
   if (ai.verdict === 'AI') {
     setStatus(`⚠️ AI Generated${ai.generator ? ` — ${ai.generator}` : ''}`, 'high');
   } else if (ai.verdict === 'REAL') {
-    setStatus('✅ Verified camera capture', 'low');
+    setStatus(currentKind === 'image' ? '✅ Verified camera capture' : '✅ Verified recording', 'low');
   } else {
     setStatus('❔ No metadata proof — needs model', 'unknown');
   }
@@ -202,12 +217,12 @@ function renderResult(data) {
 }
 
 /**
- * Reads a blob: image URL inside the page that created it (blob URLs only work there, e.g. ChatGPT's generated images)
+ * Reads a blob: URL inside the page that created it (blob URLs only work there, e.g. ChatGPT's generated images)
  * and returns it as a data: URL.
- * @param {number} tabId  Tab the image is in
- * @param {number} frameId  Frame the image is in
- * @param {string} blobUrl  blob: URL of the image
- * @returns {Promise<string>}  data: URL with the image bytes
+ * @param {number} tabId  Tab the media is in
+ * @param {number} frameId  Frame the media is in
+ * @param {string} blobUrl  blob: URL of the image, audio or video
+ * @returns {Promise<string>}  data: URL with the file bytes
  * @throws {Error} If the script can't run in the page or the blob can't be read
  */
 async function readBlobInPage(tabId, frameId, blobUrl) {
@@ -224,14 +239,14 @@ async function readBlobInPage(tabId, frameId, blobUrl) {
     },
     args: [blobUrl],
   });
-  if (!injection || typeof injection.result !== 'string') throw new Error('the page did not return the image');
+  if (!injection || typeof injection.result !== 'string') throw new Error('the page did not return the file');
   return injection.result;
 }
 
 /**
- * Downloads an image URL (from a right-click or a drop) into a File.
- * @param {string} url  http(s), data: or blob: URL of the image
- * @param {{ tabId?: number|null, frameId?: number, pageUrl?: string|null }} [source]  Where a right-clicked image
+ * Downloads an image, audio or video URL (from a right-click or a drop) into a File.
+ * @param {string} url  http(s), data: or blob: URL of the file
+ * @param {{ tabId?: number|null, frameId?: number, pageUrl?: string|null }} [source]  Where a right-clicked file
  *   came from; required for blob: URLs
  * @returns {Promise<File>}
  * @throws {Error} If the URL type is unsupported or the download fails
@@ -241,33 +256,40 @@ async function fetchImageAsFile(url, source = {}) {
   let fetchUrl = url;
   if (scheme === 'blob') {
     if (source.tabId === null || source.tabId === undefined) {
-      throw new Error("can't read blob: images dropped from a page — right-click the image instead");
+      throw new Error("can't read blob: files dropped from a page — right-click the file instead");
     }
-    fetchUrl = await readBlobInPage(source.tabId, source.frameId || 0, url);
+    try {
+      fetchUrl = await readBlobInPage(source.tabId, source.frameId || 0, url);
+    } catch (err) {
+      // Streaming sites (YouTube, Instagram) play from a MediaSource blob that has no file behind it
+      throw new Error(`${err.message} — if the site streams it, download the file and drop it here`);
+    }
   } else if (!['http', 'https', 'data'].includes(scheme)) {
-    throw new Error(`can't download ${scheme}: images — save the image and choose it instead`);
+    throw new Error(`can't download ${scheme}: files — save the file and choose it instead`);
   }
   const response = await fetch(fetchUrl, { credentials: 'include' });
   if (!response.ok) throw new Error(`download failed (HTTP ${response.status})`);
   const blob = await response.blob();
-  let name = 'web-image';
+  const kind = MediaTypes.mediaKind(blob.type);
+  let name = `web-${kind}`;
   if (scheme === 'blob' && source.pageUrl) {
-    name = `${new URL(source.pageUrl).hostname.replace(/^www\./, '')}-image`;
+    name = `${new URL(source.pageUrl).hostname.replace(/^www\./, '')}-${kind}`;
   } else if (scheme === 'http' || scheme === 'https') {
     const last = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
     if (last) name = last;
   }
-  if (!/\.[a-z0-9]{2,5}$/i.test(name) && blob.type.startsWith('image/')) name += `.${blob.type.split('/')[1]}`;
+  const extension = MediaTypes.extensionForMime(blob.type);
+  if (!/\.[a-z0-9]{2,5}$/i.test(name) && extension) name += `.${extension}`;
   return new File([blob], name, { type: blob.type });
 }
 
 async function analyzeUrl(url, source) {
   resetResults();
-  setStatus('Downloading image…', 'loading');
+  setStatus('Downloading file…', 'loading');
   try {
     await selectFile(await fetchImageAsFile(url, source));
   } catch (error) {
-    setStatus(`Could not load that image: ${error.message}`, 'high');
+    setStatus(`Could not load that file: ${error.message}`, 'high');
     console.error(error);
   }
 }
